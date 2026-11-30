@@ -20,6 +20,10 @@ public class ItemSlotsView : MonoBehaviour
     [Header("새 칸 표시 (item-phone 65)")]
     [SerializeField] Graphic[] newMarks;      // 4칸 오른쪽 위 작은 "N"(내 폰에서 새로 받은 칸만, 한 번 열었다 닫으면 사라짐)
 
+    [Header("적대적 인수로 고를 수 없는 칸 (takeover 126)")]
+    // 투명도는 이 UI에서 안 먹어서(시험으로 확인) 어둡게 곱하는 색으로
+    [SerializeField] Color dimTint = new Color(0.3f, 0.3f, 0.35f, 1f);
+
     [Header("눌림 (ui-revamp 33)")]
     [SerializeField] float pressSeconds = 0.1f;
     Vector2[] slotHomes;
@@ -39,6 +43,9 @@ public class ItemSlotsView : MonoBehaviour
     public void Refresh(GameManager game)
     {
         ShowItems(slotIcons, game.PhoneItems);   // item-phone 66: 열린 폰(내 것 또는 광대 것)의 아이템
+        // takeover 126 Q4: 적대적 인수로 고르는 중이면 지금 못 쓰는 칸(이미 정지·잔고 가득 등)은 흐리게
+        for (int i = 0; i < slotIcons.Length; i++)
+            slotIcons[i].color = game.IsTakingOver && i < game.PhoneItems.Count && !game.CanTakeSlot(i) ? dimTint : Color.white;
         // item-phone 64: 광대 아이템은 ClownPhoneView가 보여 준다
 
         // item-phone 65: 새로 받은 칸(맨 뒤 PlayerNewItems칸)에 "N" — 내 폰을 볼 때만

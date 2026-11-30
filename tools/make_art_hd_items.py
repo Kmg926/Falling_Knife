@@ -380,6 +380,36 @@ def icon_riskbond(pal, w, h):
     return cv
 
 
+def icon_takeover(pal, w, h):
+    """takeover 126 — 적대적 인수(상대 아이템을 빼앗아 바로 사용) = 오른쪽 빨간 폰(상대 폰, 광대 폰 색) + 화면에서 왼쪽으로
+    끌려 나오는 크림색 아이템 카드(금 테두리·빨간 별 — 무슨 아이템이든) + 카드 아래 왼쪽으로 향하는 금색 화살표."""
+    cv = blank(pal, w, h)
+    u, v, px = grid(w, h)
+    phone = (u >= 12.8) & (u <= 19.6) & (v >= 1.2) & (v <= 15.2)                 # 상대 폰 몸통
+    cv.fill(phone, "red2")
+    cv.fill(phone & (u < 12.8 + 1.0), "red3")                                    # 왼쪽 빛
+    cv.fill(phone & ((u > 19.6 - 1.0) | (v > 15.2 - 1.0)), "red1")               # 오른쪽 아래 그늘
+    cv.fill(outline(phone), "red0")
+    screen = (u >= 14.0) & (u <= 18.4) & (v >= 2.6) & (v <= 9.4)                 # 어두운 화면
+    cv.fill(screen, "bg00")
+    cv.fill(phone & (np.hypot(u - 16.2, v - 12.4) <= 1.1), "red1")               # 키
+    card = (u >= 3.6) & (u <= 13.4) & (v >= 3.0) & (v <= 10.4)                   # 끌려 나오는 아이템 칸(폰 칸처럼 남색, 화면에 반쯤 걸침)
+    cv.fill(card, "navy0")
+    cv.fill(card & (v < 3.0 + 1.2), "navy")
+    cv.fill(outline(card), "gold0")
+    cv.fill(card & ~outline(card) & outline(card & ~outline(card)), "gold1")      # 안쪽 금 테(고른 칸 = 금색 틀)
+    gem = (np.abs(u - 8.5) + np.abs(v - 6.7) * 1.2) <= 2.2                        # 무슨 아이템이든: 크림색 마름모
+    cv.fill(gem, "cream")
+    cv.fill(gem & (u + v < 8.5 + 6.7 - 0.6), "cream2")
+    cv.fill(gem & (u + v > 8.5 + 6.7 + 0.8), "cream0")
+    shaft = seg_dist(u, v, 2.2, 13.2, 11.6, 13.2) <= 0.75                        # 왼쪽(나)으로 가져오는 화살표
+    head = (seg_dist(u, v, 2.2, 13.2, 4.2, 11.2) <= 0.75) | (seg_dist(u, v, 2.2, 13.2, 4.2, 15.2) <= 0.75)
+    m = shaft | head
+    cv.fill(outline(m), "goldD")
+    cv.fill(m, "gold2")
+    return cv
+
+
 RISK_ICONS = {"riskbond": icon_riskbond}   # risk-bond 121: 새 파일 item-riskbond(구제 금융 item-bailout 그림은 그대로 둠)
 
 ICONS = {"chart": icon_chart, "rumor": icon_rumor, "halt": icon_halt, "lottery": icon_lottery}
@@ -561,6 +591,22 @@ if __name__ == "__main__":
         sys.exit(0 if make_game(pal) else 1)
     if cmd == "heal":   # heal-items 89: 배당금·구제 금융 아이콘(슬롯 42x32·확인 68x52) + 기존 4종과 나란히 미리보기
         sys.exit(0 if make_heal(pal) else 1)
+    if cmd == "takeover":   # takeover 126: 적대적 인수 아이콘(item-takeover 새 파일) + 8종 나란히 미리보기
+        dst = OUT / "game"
+        dst.mkdir(parents=True, exist_ok=True)
+        files = []
+        for suf, size in (("", ICON_SMALL), ("-big", ICON_BIG)):
+            f = dst / f"item-takeover{suf}.png"
+            write_png(f, icon_takeover(pal, *size).rgba())
+            files.append(f)
+        allicons = list(ICONS.items()) + [("dividend", icon_dividend), ("riskbond", icon_riskbond), ("flip", icon_flip), ("takeover", icon_takeover)]
+        sheet = np.tile(pal["bg0"], (32 + 52 + 12, len(allicons) * 72 + 8, 1)).astype(np.uint8)
+        for i, (name, fn) in enumerate(allicons):
+            paste(sheet, fn(pal, *ICON_SMALL), 4 + 72 * i + 13, 2, pal)
+            paste(sheet, fn(pal, *ICON_BIG), 4 + 72 * i, 40, pal)
+        write_png(OUT / "takeover-preview-x3.png", sheet.repeat(3, 0).repeat(3, 1))
+        print("팔레트 검사 (32색):")
+        sys.exit(0 if check32(files, pal) else 1)
     if cmd == "riskbond":   # risk-bond 121: 위험 채권 아이콘(item-riskbond 새 파일) + 7종 나란히 미리보기
         dst = OUT / "game"
         dst.mkdir(parents=True, exist_ok=True)

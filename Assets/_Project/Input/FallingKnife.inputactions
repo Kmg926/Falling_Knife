@@ -157,6 +157,28 @@
                 },
                 {
                     "name": "",
+                    "id": "b1e5c0d2-7a3f-4c69-8e14-2f9d6a0c5e31",
+                    "path": "<Keyboard>/enter",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Execute",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c7d2a9e4-1b6f-4e83-a5c0-9e3b7f1d2a48",
+                    "path": "<Keyboard>/numpadEnter",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Execute",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "dceb0819-3fdb-498f-8d1a-c4bde9e3fb34",
                     "path": "<Keyboard>/1",
                     "interactions": "",

@@ -52,6 +52,8 @@ public class ClownSpeechView : MonoBehaviour
         // flip-item 101
         new Entry { line = ClownLine.UseFlip,         text = "<color=#D9B45A>작전</color>을 쓰겠다." },
         new Entry { line = ClownLine.FlipDone,        text = "흐름을 바꿨다." },
+        // takeover 126
+        new Entry { line = ClownLine.UseTakeover,     text = "<color=#D9B45A>적대적 인수</color>. 네 걸 가져간다." },
     };
 
     int lastCount = -1;

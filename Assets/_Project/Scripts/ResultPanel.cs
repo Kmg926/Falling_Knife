@@ -53,6 +53,8 @@ public class ResultPanel : MonoBehaviour
     int highlighted = -1;
     bool wasOver;          // 지난 Refresh 때 결과 화면이 켜져 있었나
     bool wasSurvived;      // 120: 켜질 때 어느 화면(버튼 묶음)이었나
+    float shownAt;         // 125 B: 결과 화면이 켜진 시각
+    [SerializeField] float keyDelay = 0.4f;   // 125 B: 마지막 행동의 Space를 연타하다 바로 다시하기가 눌리지 않게
 
     void Awake()
     {
@@ -79,9 +81,24 @@ public class ResultPanel : MonoBehaviour
     }
 
     // 94: 결과 화면이 켜져 있는 동안 마우스를 올린 버튼을 강조. 버튼 밖으로 나가면 마지막 강조를 그대로 둠(일시정지와 같음)
+    // input-consistency 125 B: 키보드도 일시정지·타이틀 메뉴와 같게 — ↑↓·←→(W/S/A/D)로 고르고 Space·Enter로 결정
     void Update()
     {
-        if (game == null || !game.IsGameOver || game.IsTutorial || Mouse.current == null) return;
+        if (game == null || !game.IsGameOver || game.IsTutorial || buttons == null) return;
+        Keyboard kb = Keyboard.current;
+        if (kb != null && highlighted >= 0 && Time.unscaledTime - shownAt >= keyDelay)
+        {
+            bool prev = kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame;
+            bool next = kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame;
+            if (prev) SetHighlight((highlighted - 1 + buttons.Length) % buttons.Length);
+            else if (next) SetHighlight((highlighted + 1) % buttons.Length);
+            else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+            {
+                buttons[highlighted].onClick.Invoke();   // 클릭과 같은 일(다시하기 → Restart, 타이틀 → GoToTitle)
+                return;
+            }
+        }
+        if (Mouse.current == null) return;
         Vector2 pos = Mouse.current.position.ReadValue();
         for (int i = 0; i < buttons.Length; i++)
             if (i != highlighted && IsOver(buttons[i], pos)) SetHighlight(i);
@@ -121,6 +138,7 @@ public class ResultPanel : MonoBehaviour
             if (simple) UseButtons(gameOverRetry, gameOverTitle);
             else UseButtons(retryButton, titleButton);
             SetHighlight(0);   // 94: 막 켜졌을 때는 "다시하기" 강조
+            shownAt = Time.unscaledTime;   // 125 B: 켜진 직후 키 입력은 잠깐 무시
         }
         wasOver = over;
         wasSurvived = survived;

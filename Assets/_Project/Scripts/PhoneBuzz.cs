@@ -36,8 +36,19 @@ public class PhoneBuzz : MonoBehaviour
         home = rt.anchoredPosition;
     }
 
+    int lastStolen = -1;   // takeover 126
+
     public void Refresh(GameManager game)
     {
+        // takeover 126 Q9: 이 폰에서 아이템을 빼앗기면 진동음 + 흔들림만("+N" 없음)
+        int stolen = clown ? game.ClownStolenCount : game.PlayerStolenCount;
+        if (lastStolen < 0) lastStolen = stolen;
+        if (stolen != lastStolen)
+        {
+            lastStolen = stolen;
+            if (isActiveAndEnabled) { StopAllCoroutines(); StartCoroutine(Buzz(0)); }
+        }
+
         int count = clown ? game.ClownGrantCount : game.PlayerGrantCount;
         if (lastCount < 0)
         {
@@ -64,14 +75,14 @@ public class PhoneBuzz : MonoBehaviour
         Sprite plus = plusSprites[Mathf.Clamp(n, 1, plusSprites.Length) - 1];
         float t = 0f;
         int step = 0;
-        float total = Mathf.Max(shakeSeconds, blinkSeconds);
+        float total = n > 0 ? Mathf.Max(shakeSeconds, blinkSeconds) : shakeSeconds;   // takeover 126: n = 0 = 빼앗김(흔들림만)
         while (t < total)
         {
             // 흔들림: 0.6초 동안 +1, −1 번갈아
             rt.anchoredPosition = home + (t < shakeSeconds ? new Vector2(step % 2 == 0 ? 1f : -1f, 0f) : Vector2.zero);
             // "+N" 깜빡임: 0.2초 켜짐 / 0.2초 꺼짐
             bool on = Mathf.FloorToInt(t / blinkStep) % 2 == 0;
-            phoneImage.sprite = on ? plus : blankSprite;
+            if (n > 0) phoneImage.sprite = on ? plus : blankSprite;
             yield return new WaitForSeconds(stepSeconds);
             t += stepSeconds;
             step++;

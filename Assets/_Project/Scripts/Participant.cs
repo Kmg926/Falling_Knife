@@ -22,12 +22,14 @@ public class Participant
     // 이 라운드에 이미 받았나. Participant는 라운드마다 새로 만들어지므로 라운드가 바뀌면 저절로 false로 돌아간다.
     public bool GotHalt { get; private set; }
     public bool GotHeal { get; private set; }   // 배당금이든 위험 채권(전 구제 금융)이든 하나라도 — risk-bond 121 Q6: 묶음 그대로
+    public bool GotTakeover { get; private set; }   // takeover 126 Q5: 적대적 인수도 라운드마다 1개(회복템과는 따로 셈)
 
     // 받을 수 있는 종류인가(이번 라운드에 이미 받은 제한 아이템이면 false)
     public bool CanReceive(ItemType item)
     {
         if (item == ItemType.TradingHalt) return !GotHalt;
         if (item == ItemType.Dividend || item == ItemType.Bailout) return !GotHeal;
+        if (item == ItemType.Takeover) return !GotTakeover;
         return true;
     }
 
@@ -36,6 +38,7 @@ public class Participant
     {
         if (item == ItemType.TradingHalt) GotHalt = true;
         if (item == ItemType.Dividend || item == ItemType.Bailout) GotHeal = true;
+        if (item == ItemType.Takeover) GotTakeover = true;
     }
 
     public Participant(string name, int startingBalance)

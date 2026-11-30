@@ -2883,6 +2883,8 @@ MonoBehaviour:
     text: "<color=#D9B45A>\uC791\uC804</color>\uC744 \uC4F0\uACA0\uB2E4."
   - line: 24
     text: "\uD750\uB984\uC744 \uBC14\uAFE8\uB2E4."
+  - line: 25
+    text: "<color=#D9B45A>\uC801\uB300\uC801 \uC778\uC218</color>. \uB124 \uAC78 \uAC00\uC838\uAC04\uB2E4."
 --- !u!1 &248639873
 GameObject:
   m_ObjectHideFlags: 0
@@ -13453,7 +13455,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -319.99997, y: 116}
+  m_AnchoredPosition: {x: -320, y: 116}
   m_SizeDelta: {x: 320, y: 16}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1221278563
@@ -13954,11 +13956,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0f21f7b881a000d489c2b134c91b8a5d, type: 3}
   - {fileID: 21300000, guid: 7561e371fa0c1104784ba326b5f1a876, type: 3}
   - {fileID: 21300000, guid: 6673acc3d86241c43b2d5d1c31532f58, type: 3}
+  - {fileID: 21300000, guid: 07c384763055dba478b3970a023b822d, type: 3}
   newMarks:
   - {fileID: 99585473}
   - {fileID: 1996597101}
   - {fileID: 1711152610}
   - {fileID: 272101150}
+  dimTint: {r: 0.3, g: 0.3, b: 0.35, a: 1}
   pressSeconds: 0.1
 --- !u!1 &1259023119
 GameObject:
@@ -20183,6 +20187,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3bd072dd78390ec4da918f76edf6ea4a, type: 3}
   - {fileID: 21300000, guid: 9e278dcc9273d9d4d8a1ff8be5420111, type: 3}
   - {fileID: 21300000, guid: 34340751b0203aa448c17b87accdbb3d, type: 3}
+  - {fileID: 21300000, guid: a9fe9240d27f3c5408140e8a722fd335, type: 3}
   spinFrames:
   - {fileID: 21300000, guid: 03276c38c688fb147a094471ff4abcd8, type: 3}
   - {fileID: 21300000, guid: 3a88ae6c554da76418829a9dc0e34771, type: 3}
@@ -20230,6 +20235,7 @@ MonoBehaviour:
   - {x: 0, y: 0}
   - {x: 0, y: 0}
   - {x: 0, y: 0}
+  - {x: 0, y: 0}
   shadow: {fileID: 1056394211}
 --- !u!114 &1887937187
 MonoBehaviour:
@@ -20271,6 +20277,7 @@ MonoBehaviour:
   highlightText: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
   normalText: {r: 0.6392157, g: 0.6039216, b: 0.54901963, a: 1}
   dimButton: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  keyDelay: 0.4
 --- !u!114 &1887937188
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23165,6 +23172,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 226ad1e96e40fe54f8ec7bcd1359035d, type: 2}
   - {fileID: 11400000, guid: 863f371f79ff6694bb4ef73dcd3fe245, type: 2}
   - {fileID: 11400000, guid: f9fa394f7e3f32a49b2f8570736c946b, type: 2}
+  - {fileID: 11400000, guid: 345e17312768f2b4488a3bdfbfbabebd, type: 2}
   itemsPerGrant: 2
   clownLotteryThreshold: 3
   useFixedItems: 0

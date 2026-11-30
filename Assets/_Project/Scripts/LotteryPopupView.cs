@@ -43,7 +43,12 @@ public class LotteryPopupView : MonoBehaviour
         frame.gameObject.SetActive(false);
     }
 
-    void Start() { lastCount = game.PlayerLotteryCount; lastFlipCount = game.PlayerFlipCount; lastBondCount = game.PlayerBondCount; }
+    int lastTakeoverCount;   // takeover 126
+
+    void Start() { lastCount = game.PlayerLotteryCount; lastFlipCount = game.PlayerFlipCount; lastBondCount = game.PlayerBondCount; lastTakeoverCount = game.PlayerTakeoverCount; }
+
+    // takeover 126 Q9: 적대적 인수로 쓴 복권·위험 채권·작전은 그 판 제목 앞에 "인수 · "
+    string Title(string name) => game.PlayerUsedByTakeover ? "인수 · " + name : name;
 
     void Update()
     {
@@ -61,16 +66,41 @@ public class LotteryPopupView : MonoBehaviour
             StartCoroutine(ShowFlip());
             return;
         }
-        if (game.PlayerLotteryCount == lastCount) return;
-        lastCount = game.PlayerLotteryCount;
-        StopAllCoroutines();
-        StartCoroutine(Show());
+        if (game.PlayerLotteryCount != lastCount)
+        {
+            lastCount = game.PlayerLotteryCount;
+            StopAllCoroutines();
+            StartCoroutine(Show());
+            return;
+        }
+        // takeover 126: 빼앗아 쓴 것 — 복권·위험 채권·작전은 위 판(제목 "인수 · ○○")이 이미 보였으니 따로 안 띄움
+        if (game.PlayerTakeoverCount != lastTakeoverCount)
+        {
+            lastTakeoverCount = game.PlayerTakeoverCount;
+            ItemType t = game.LastTakeoverItem;
+            if (t == ItemType.Lottery || t == ItemType.Bailout || t == ItemType.Flip) return;
+            StopAllCoroutines();
+            StartCoroutine(ShowTakeover(t));
+        }
+    }
+
+    // takeover 126: "적대적 인수 / 찌라시 인수" 금색·높은 소리, 틀 없음(효과는 각 화면이 보여 줌)
+    IEnumerator ShowTakeover(ItemType item)
+    {
+        if (titleText != null) titleText.text = "적대적 인수";
+        resultText.text = $"{game.ItemName(item)} 인수";
+        resultText.color = winColor;
+        audioManager.PlayVoice(soundVolume, winPitch);
+        root.SetActive(true);
+        yield return Pop();
+        yield return new WaitForSeconds(showSeconds - popSeconds);
+        root.SetActive(false);
     }
 
     // flip-item 101: "작전 / 다음 캔들을 뒤집었다"(알고 있었으면 "다음 캔들: 하락 → 상승"). 금색·높은 소리, 틀 없음
     IEnumerator ShowFlip()
     {
-        if (titleText != null) titleText.text = "작전";
+        if (titleText != null) titleText.text = Title("작전");
         resultText.text = game.LastFlipText;
         resultText.color = winColor;
         audioManager.PlayVoice(soundVolume, winPitch);
@@ -84,7 +114,7 @@ public class LotteryPopupView : MonoBehaviour
     IEnumerator ShowBond()
     {
         bool won = game.LastBondWon;
-        if (titleText != null) titleText.text = "위험 채권";
+        if (titleText != null) titleText.text = Title("위험 채권");
         resultText.text = game.LastBondText;
         resultText.color = won ? winColor : loseColor;
         audioManager.PlayVoice(soundVolume, won ? winPitch : losePitch);
@@ -106,7 +136,7 @@ public class LotteryPopupView : MonoBehaviour
 
     IEnumerator Show()
     {
-        if (titleText != null) titleText.text = "복권";
+        if (titleText != null) titleText.text = Title("복권");
         LotteryPrize got = game.LastLotteryOutcome;          // 실제로 된 것(못 받으면 Nothing)
         bool won = got != LotteryPrize.Nothing;
         // "잔고 +1" / "레버리지 +1" / "아이템 +1 (찌라시)" / "꽝 (…)". 레버리지 기록의 "(현재 N)"은 화면에선 뺌(상자에 보이므로)

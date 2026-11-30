@@ -272,6 +272,10 @@ public class GameManager : MonoBehaviour
             case ItemType.Dividend: return ClownLine.Healed;   // heal-items 90: "숨 좀 돌리지."
             case ItemType.Bailout: return LastBondWon ? ClownLine.LotteryHeal : ClownLine.LotteryNothing;   // risk-bond 121: 도박이라 복권 대사를 씀 — 이기면 "운이 좋군.", 지면 "…꽝이군."
             case ItemType.Flip: return ClownLine.FlipDone;    // flip-item 101: "흐름을 바꿨다."
+            // takeover 126: 빼앗아 바로 쓴 아이템의 결과 대사(연쇄 끝에 아무것도 못 썼으면 말풍선 닫기)
+            case ItemType.Takeover:
+                return ClownTakeoverUsed.HasValue && ClownTakeoverUsed.Value != ItemType.Takeover
+                    ? ItemResultLine(ClownTakeoverUsed.Value) : ClownLine.None;
         }
         switch (LastLotteryOutcome)
         {
@@ -292,6 +296,7 @@ public class GameManager : MonoBehaviour
             case ItemType.Dividend: return ClownLine.UseDividend;   // heal-items 90
             case ItemType.Bailout: return ClownLine.UseBailout;
             case ItemType.Flip: return ClownLine.UseFlip;          // flip-item 101
+            case ItemType.Takeover: return ClownLine.UseTakeover;  // takeover 126
             default: return ClownLine.UseLottery;
         }
     }
@@ -375,6 +380,8 @@ public class GameManager : MonoBehaviour
         ConfirmingSlot = -1;
         IsMonitorOpen = false;      // monitor-trade 43
         IsPhoneOpen = false;        // item-phone 63
+        IsTakingOver = false;       // takeover 126
+        takeoverSlot = -1;
         PlayerNewItems = 0;         // item-phone 65: 새 라운드 = 새 아이템(아래 GiveItems에서 다시 셈)
         PhoneCursor = 0;
         PlayerKnownNext = null;
@@ -456,6 +463,7 @@ public class GameManager : MonoBehaviour
     {
         if (IsCutscene || IsPaused || IsPresenting || IsRevealing || IsRoundOver || IsClownTurn) return;
         if (IsTutorial && !tutorialAllowPhone) return;   // tutorial 97: 폰 단계에서만
+        if (IsTakingOver) return;                        // takeover 126: 고르는 중에는 1~4로 내 폰을 열지 않음
         if (slot < 0 || slot >= Player.Items.Count) return;
         ConfirmingSlot = slot;
         ClownSilence();             // clown-tell 80: 1~4도 내 행동
@@ -471,6 +479,13 @@ public class GameManager : MonoBehaviour
     // item-phone 66: 폰 목록의 칸 클릭·Space — 내 폰이면 1~4와 같고, 광대 폰이면 그 칸 상세를 "보기만"
     public void ViewSlot(int slot)
     {
+        // takeover 126: 고르는 중이면 칸 클릭·Space = 그 칸을 빼앗아 바로 사용
+        if (IsTakingOver)
+        {
+            if (IsPaused) return;
+            TakeSlot(slot);
+            return;
+        }
         if (!IsViewingClownPhone)
         {
             SelectItem(slot);
@@ -494,9 +509,31 @@ public class GameManager : MonoBehaviour
     }
 
     // item-phone 63: 테이블 위 접힌 폰 클릭 → 확대된 폰의 아이템 목록. 판정은 바꾸지 않는다.
+    // input-consistency 125 C: 폰 목록(2×2 칸)에서 방향키로 금색 틀을 옮김 — 다른 목록처럼 키보드로 고를 수 있게.
+    // ←→(A/D) = 칸 순서대로 한 칸(끝에서 반대쪽으로), ↑↓(W/S) = 같은 열의 다른 줄(그 칸에 아이템이 없으면 그대로)
+    const int PhoneColumns = 2;
+    public void MovePhoneCursor(int dir, bool vertical = false)
+    {
+        if (!IsPhoneOpen || IsConfirming || IsPaused || IsCutscene) return;
+        int count = PhoneItems.Count;
+        if (count == 0 || dir == 0) return;
+        int next;
+        if (vertical)
+        {
+            int row = PhoneCursor / PhoneColumns, col = PhoneCursor % PhoneColumns;
+            next = (1 - row) * PhoneColumns + col;   // 줄이 2개라 위·아래 모두 "다른 줄"
+            if (next >= count) return;
+        }
+        else next = (PhoneCursor + (dir > 0 ? 1 : -1) + count) % count;
+        if (next == PhoneCursor) return;
+        PhoneCursor = next;
+        audioManager.PlayClick();
+        ui.Refresh(this);   // 금색 틀(ItemSlotsView)을 다시 그림
+    }
+
     public void OpenPhone()
     {
-        if (!CanOpenPhone) return;
+        if (!CanOpenPhone || IsTakingOver) return;
         ClownSilence();             // clown-tell 80: 내가 행동하면 말풍선 닫기
         IsPhoneOpen = true;
         IsViewingClownPhone = false;
@@ -508,7 +545,7 @@ public class GameManager : MonoBehaviour
     // item-phone 66: 테이블 위 접힌 광대 폰 클릭 → 같은 확대 화면에 광대 아이템 목록(보기 전용). 열 수 있는 때는 내 폰과 같다.
     public void OpenClownPhone()
     {
-        if (!CanOpenPhone) return;
+        if (!CanOpenPhone || IsTakingOver) return;
         ClownSilence();             // clown-tell 80
         IsPhoneOpen = true;
         IsViewingClownPhone = true;
@@ -521,6 +558,7 @@ public class GameManager : MonoBehaviour
     public void ClosePhone()
     {
         if (!IsPhoneOpen || IsConfirming) return;
+        if (IsTakingOver) { CancelTakeover(); return; }   // takeover 126: 고르는 중 닫기 = 취소
         IsPhoneOpen = false;
         audioManager.PlayClick();
         ui.Refresh(this);
@@ -639,6 +677,7 @@ public class GameManager : MonoBehaviour
     {
         ItemType item = Player.Items[ConfirmingSlot];
         bool used = true;   // 실제로 썼는가(기록용). 쓸 수 없던 경우만 false
+        PlayerUsedByTakeover = false;   // takeover 126: 내 폰에서 직접 쓴 것
 
         switch (item)
         {
@@ -684,6 +723,17 @@ public class GameManager : MonoBehaviour
                 RemovePlayerItemAt(ConfirmingSlot);
                 UseHeal(Player, item);
                 break;
+            case ItemType.Takeover:
+                // takeover 126 Q4: 광대 폰에 지금 쓸 수 있는 아이템이 없으면 못 씀(아이템은 남음)
+                if (FirstTakeable(Player) < 0)
+                {
+                    LastResult = $"{ItemName(item)}: 사용 불가 (가져와 쓸 아이템이 없음)";
+                    used = false;
+                    break;
+                }
+                // 고르는 화면으로: 아이템은 고를 때까지 내 폰에 남음(취소하면 그대로)
+                StartTakeover(ConfirmingSlot, false);
+                return;
             default:
                 // 17~19에서 하나씩 채운다. 지금은 아이템을 남겨 둔다.
                 LastResult = $"{ItemName(item)}: 아직 쓸 수 없음";
@@ -696,6 +746,147 @@ public class GameManager : MonoBehaviour
         // item-phone 63: 썼으면 폰을 닫아 결과(모니터 글·차트 칸 캔들)가 보이게. 못 썼으면(거래 정지 불가) 목록에 남는다.
         if (used) IsPhoneOpen = false;
         ui.Refresh(this);
+    }
+
+    // ───────────── takeover 126: 적대적 인수(상대 아이템을 하나 골라 빼앗아 바로 사용) ─────────────
+    public bool IsTakingOver { get; private set; }     // 광대 폰에서 빼앗을 칸을 고르는 중(광대 폰 목록이 열려 있음)
+    int takeoverSlot = -1;                             // 내 폰의 적대적 인수 칸(고를 때 지움). -1 = 빼앗아 온 인수로 연쇄 중(내 칸에서 뺄 것 없음)
+    public int PlayerTakeoverCount { get; private set; }   // 내가 빼앗아 쓸 때마다 +1(결과 판 신호)
+    public ItemType LastTakeoverItem { get; private set; } // 내가 마지막으로 빼앗아 쓴 아이템
+    public bool PlayerUsedByTakeover { get; private set; } // 마지막 아이템 효과가 인수로 쓴 것인가(복권·위험 채권·작전 결과 판 제목 "인수 · ○○")
+    public int PlayerStolenCount { get; private set; }     // 내 폰에서 빼앗길 때마다 +1(내 폰 진동)
+    public int ClownStolenCount { get; private set; }      // 광대 폰에서 빼앗길 때마다 +1(광대 폰 진동)
+    public ItemType? ClownTakeoverUsed { get; private set; }  // 광대가 인수로 마지막에 쓴 것(결과 대사)
+
+    // Q4: 지금 user가 바로 쓸 수 있나 — 상대가 이미 정지면 거래 정지, 잔고가 가득이면 배당금은 못 씀.
+    // 적대적 인수는 상대에게(이 인수를 빼고도) 쓸 수 있는 게 남아야 함(연쇄)
+    public bool CanUseNow(Participant user, ItemType item, IReadOnlyList<ItemType> opponentItems = null, int skip = -1)
+    {
+        Participant opp = user == Player ? Clown : Player;
+        switch (item)
+        {
+            case ItemType.TradingHalt: return !opp.IsHalted;
+            case ItemType.Dividend: return !CannotHeal(user, item);
+            case ItemType.Takeover:
+                IReadOnlyList<ItemType> list = opponentItems ?? opp.Items;
+                for (int i = 0; i < list.Count; i++)
+                    if (i != skip && list[i] != ItemType.Takeover && CanUseNow(user, list[i])) return true;
+                return false;
+            default: return true;
+        }
+    }
+
+    // 고르는 화면에서 이 칸을 고를 수 있나(흐리게 보일지도 이것으로)
+    public bool CanTakeSlot(int slot) =>
+        IsTakingOver && slot >= 0 && slot < Clown.Items.Count && CanUseNow(Player, Clown.Items[slot], Clown.Items, slot);
+
+    // 광대 폰에서 처음으로 고를 수 있는 칸(없으면 -1)
+    int FirstTakeable(Participant user)
+    {
+        Participant opp = user == Player ? Clown : Player;
+        for (int i = 0; i < opp.Items.Count; i++)
+            if (CanUseNow(user, opp.Items[i], opp.Items, i)) return i;
+        return -1;
+    }
+
+    // 고르는 화면 열기: 같은 확대 화면에 광대 폰 목록(item-phone 66의 보기 화면을 씀), 금색 틀은 고를 수 있는 첫 칸
+    void StartTakeover(int mySlot, bool chained)
+    {
+        IsTakingOver = true;
+        takeoverSlot = chained ? -1 : mySlot;
+        ConfirmingSlot = -1;
+        IsPhoneOpen = true;
+        IsViewingClownPhone = true;
+        PhoneCursor = Mathf.Max(0, FirstTakeable(Player));
+        LastResult = "적대적 인수: 빼앗아 쓸 아이템을 고른다";
+        audioManager.PlayClick();
+        ui.Refresh(this);
+    }
+
+    // 고르는 중 Esc·우클릭·빨간 키 = 취소. 내 인수는 그대로(연쇄 중이었다면 빼앗아 온 인수는 버려짐)
+    void CancelTakeover()
+    {
+        IsTakingOver = false;
+        takeoverSlot = -1;
+        IsViewingClownPhone = false;
+        IsPhoneOpen = false;
+        audioManager.PlayClick();
+        ui.Refresh(this);
+    }
+
+    // 고른 칸을 빼앗아 바로 사용. 빼앗은 게 적대적 인수면 한 번 더 고름(Q7 연쇄)
+    void TakeSlot(int slot)
+    {
+        if (!CanTakeSlot(slot)) return;
+        if (takeoverSlot >= 0)
+        {
+            RemovePlayerItemAt(takeoverSlot);   // 내 인수는 이제 씀
+            ItemUses++;
+        }
+        ItemType stolen = Clown.Items[slot];
+        Clown.RemoveItemAt(slot);
+        ClownStolenCount++;
+        LastTakeoverItem = stolen;
+        PlayerTakeoverCount++;
+
+        if (stolen == ItemType.Takeover && FirstTakeable(Player) >= 0)
+        {
+            StartTakeover(-1, true);
+            return;
+        }
+
+        IsTakingOver = false;
+        takeoverSlot = -1;
+        IsViewingClownPhone = false;
+        IsPhoneOpen = false;
+        if (stolen != ItemType.Takeover)
+        {
+            ApplyEffect(Player, stolen);
+            PlayerUsedByTakeover = true;   // ApplyEffect 뒤 — 결과 판이 "인수 · ○○" 제목을 씀
+        }
+        LastResult = $"적대적 인수 → {ItemName(stolen)}  |  {LastResult}";
+        audioManager.PlayClick();
+        ui.Refresh(this);
+    }
+
+    // 아이템 효과 하나(플레이어·광대 공통). 판정·지우기는 부르는 쪽이 한다
+    void ApplyEffect(Participant user, ItemType item)
+    {
+        if (user == Player) PlayerUsedByTakeover = false;
+        switch (item)
+        {
+            case ItemType.ChartAnalysis: UseChartAnalysis(user); break;
+            case ItemType.Rumor: UseRumor(user); break;
+            case ItemType.TradingHalt: UseTradingHalt(user); break;
+            case ItemType.Lottery: UseLottery(user); break;
+            case ItemType.Dividend: UseHeal(user, item); break;   // heal-items 90
+            case ItemType.Bailout: UseRiskBond(user); break;       // risk-bond 121
+            case ItemType.Flip: UseFlip(user); break;              // flip-item 101
+        }
+    }
+
+    // 광대의 적대적 인수: 고른 것을 내 폰에서 빼앗아 바로 씀. 빼앗은 게 인수면 같은 규칙으로 하나 더(연쇄)
+    void UseClownTakeover(ItemType target)
+    {
+        ClownTakeoverUsed = null;
+        ItemType? next = target;
+        while (next.HasValue)
+        {
+            int idx = IndexOf(Player.Items, next.Value);
+            if (idx < 0) break;
+            RemovePlayerItemAt(idx);
+            if (PhoneCursor >= Player.Items.Count) PhoneCursor = Mathf.Max(0, Player.Items.Count - 1);
+            PlayerStolenCount++;
+            ClownTakeoverUsed = next.Value;
+            if (next.Value != ItemType.Takeover)
+            {
+                ApplyEffect(Clown, next.Value);
+                LastResult = $"광대: 적대적 인수 → 내 {ItemName(next.Value)}  |  {LastResult}";
+                break;
+            }
+            next = ClownAI.PickTakeoverTarget(Player.Items, Clown.Balance, Player.IsHalted, clownKnownNext, clownLotteryThreshold, Clown.StartingBalance);
+            if (!next.HasValue) LastResult = "광대: 적대적 인수 → 내 적대적 인수(더 가져갈 게 없음)";
+        }
     }
 
     // 찌라시: 다음 캔들을 모두 앞에서 공개하고 버린다. 덱이 비면 바로 재장전.
@@ -873,13 +1064,15 @@ public class GameManager : MonoBehaviour
             case 'D': return ItemType.Dividend;   // heal-items 89
             case 'B': return ItemType.Bailout;
             case 'F': return ItemType.Flip;          // flip-item 101
+            case 'T': return ItemType.Takeover;      // takeover 126
             default: return null;
         }
     }
 
     // heal-items 89: 아이템마다 나올 무게(ItemType 순서). 구제 금융(+2)은 세서 절반(Grilling Q3). 숫자만 바꾸면 조정
     // flip-item 101: 작전도 절반(0.5, Grilling Q6)
-    static readonly float[] ItemWeights = { 1f, 1f, 1f, 1f, 1f, 0.5f, 0.5f };
+    // takeover 126: 적대적 인수도 절반(0.5) — AI 기본값, 플레이해 보고 조정
+    static readonly float[] ItemWeights = { 1f, 1f, 1f, 1f, 1f, 0.5f, 0.5f, 0.5f };
 
     // 무게대로 하나 고르기: 0 ~ 무게 합 사이 숫자를 뽑고, 무게를 앞에서부터 빼 가다 0 밑으로 내려간 칸
     // item-limit 116: 받을 수 없는 종류(who.CanReceive가 false)는 무게 0 — 나머지 비율은 그대로
@@ -1052,12 +1245,13 @@ public class GameManager : MonoBehaviour
         }
         ClownMove move = ClownAI.Decide(deck.RemainingDown, deck.RemainingUp, Clown.Items,
                                         Clown.Balance, Player.IsHalted, clownKnownNext, clownLotteryThreshold,
-                                        Clown.StartingBalance);   // heal-items 90
+                                        Clown.StartingBalance,    // heal-items 90
+                                        Player.Items);            // takeover 126
 
         if (move.UsesItem)
         {
             ClownSay(ItemLine(move.Item));                  // clown-tell 80: "찌라시를 쓰지." 등
-            UseClownItem(move.Item);
+            UseClownItem(move.Item, move.Target);
             ui.Refresh(this);
             yield return new WaitForSeconds(clownItemSeconds);   // 읽을 시간 뒤 다음 판단
             // clown-tell 81: 아이템 결과 대사("다들 봤지?" 등) → 다음 생각 동안 떠 있음
@@ -1082,23 +1276,16 @@ public class GameManager : MonoBehaviour
     }
 
     // 광대가 아이템 하나를 쓴다. 효과 함수는 플레이어와 같은 것을 쓴다.
-    void UseClownItem(ItemType item)
+    void UseClownItem(ItemType item, ItemType target = default)
     {
         // item-phone 64: 지우기 전에 칸 번호를 기억해 두고 신호를 올린다(지우면 뒤 칸이 앞으로 당겨져서)
         ClownLastUsedSlot = IndexOf(Clown.Items, item);
         ClownItemUseCount++;
         Clown.RemoveItem(item);
 
-        switch (item)
-        {
-            case ItemType.ChartAnalysis: UseChartAnalysis(Clown); break;
-            case ItemType.Rumor: UseRumor(Clown); break;
-            case ItemType.TradingHalt: UseTradingHalt(Clown); break;
-            case ItemType.Lottery: UseLottery(Clown); break;
-            case ItemType.Dividend: UseHeal(Clown, item); break;   // heal-items 90
-            case ItemType.Bailout: UseRiskBond(Clown); break;       // risk-bond 121
-            case ItemType.Flip: UseFlip(Clown); break;           // flip-item 101
-        }
+        // takeover 126: 효과는 플레이어와 같은 함수(ApplyEffect). 적대적 인수는 고른 것을 빼앗아 바로 씀
+        if (item == ItemType.Takeover) UseClownTakeover(target);
+        else ApplyEffect(Clown, item);
     }
 
     void ResolveBuy(Candle candle)

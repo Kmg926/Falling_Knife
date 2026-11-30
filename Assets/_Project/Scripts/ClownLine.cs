@@ -33,4 +33,7 @@ public enum ClownLine
     // ── flip-item 101: 작전 (뒤에 추가 — 앞 번호 그대로) ──
     UseFlip,       // "작전을 쓰겠다."
     FlipDone,      // 쓴 뒤 "흐름을 바꿨다."
+
+    // ── takeover 126: 적대적 인수 (뒤에 추가 — 앞 번호 그대로) ──
+    UseTakeover,   // "네 것도 내 거다."
 }

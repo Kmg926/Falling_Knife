@@ -58,6 +58,12 @@ public class PlayerInputHandler : MonoBehaviour
     void OnSelect(InputAction.CallbackContext context)
     {
         float direction = context.ReadValue<float>();
+        // input-consistency 125 C: 폰 목록이 열려 있으면 ←→ = 금색 틀 이동(매수·매도 고르기 대신)
+        if (game.IsPhoneOpen && !game.IsConfirming)
+        {
+            if (direction != 0f) game.MovePhoneCursor(direction > 0 ? 1 : -1);
+            return;
+        }
         if (direction < 0) game.Select(PlayerAction.Buy);
         else if (direction > 0) game.Select(PlayerAction.Sell);
     }
@@ -94,6 +100,17 @@ public class PlayerInputHandler : MonoBehaviour
             game.CloseMonitor();
             return;
         }
-        if (context.control.device is Keyboard) game.TogglePause();
+        // input-consistency 125 E: 일시정지 중에는 우클릭도 Esc처럼 "닫기"(설정 창이면 설정만 닫고, 아니면 계속하기)
+        if (context.control.device is Keyboard || game.IsPaused || game.IsSettingsOpen) game.TogglePause();
+    }
+
+    // input-consistency 125 C: ↑↓·W/S는 입력 파일에 동작이 없어(게임에선 안 씀) 폰 목록일 때만 직접 읽는다
+    void Update()
+    {
+        if (!game.IsPhoneOpen || game.IsConfirming) return;
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
+        if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) game.MovePhoneCursor(-1, true);
+        else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) game.MovePhoneCursor(1, true);
     }
 }

@@ -60,8 +60,8 @@ public class TitleMenu : MonoBehaviour
         "<color=#D9B45A>7</color> 덱";
     [SerializeField, TextArea(3, 5)] string rulesScreenNotesText =
         "<color=#D9B45A>목표</color>  상대 잔고를 0으로. 내 잔고가 0이면 패배\n" +
-        "<color=#D9B45A>Space·클릭</color> 모니터 열기·실행   <color=#D9B45A>← →</color> 매수·매도\n" +
-        "<color=#D9B45A>폰·1~4</color> 아이템   <color=#D9B45A>Esc</color> 닫기·일시정지";
+        "<color=#D9B45A>Space·Enter·클릭</color> 열기·실행   <color=#D9B45A>← →</color> 매수·매도\n" +
+        "<color=#D9B45A>폰·1~4</color> 아이템   <color=#D9B45A>Esc·우클릭</color> 닫기   <color=#D9B45A>Esc</color> 일시정지";
 
     [Header("규칙 2쪽 · 행동")]
     [SerializeField, TextArea(8, 12)] string rulesActions =
@@ -145,16 +145,13 @@ public class TitleMenu : MonoBehaviour
 
         if (Open != Panel.None)
         {
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) { Back(); return; }
+            // input-consistency 125 E: Esc = 우클릭 = 닫기(게임 안과 같음)
+            if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasPressedThisFrame)) { Back(); return; }
             if (Open == Panel.Settings) { UpdateSettings(kb, mouse); return; }
             if (Open == Panel.AskTutorial) { UpdateAsk(kb, mouse); return; }   // tutorial 98
-            if (Open == Panel.Credits) { UpdateCredits(kb, mouse); return; }
-            if (Open == Panel.Rules)
-            {
-                if (kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)) Turn(-1);
-                else if (kb != null && (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Turn(1);
-                else if (mouse != null && mouse.leftButton.wasPressedThisFrame) Turn(1);
-            }
+            // input-consistency 125 A: 규칙·크레딧은 같은 쪽 넘기기(UpdatePager)
+            if (Open == Panel.Credits) { UpdatePager(kb, mouse, TurnCredits); return; }
+            if (Open == Panel.Rules) UpdatePager(kb, mouse, Turn);
             else if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
                 Back();
             return;
@@ -373,19 +370,25 @@ public class TitleMenu : MonoBehaviour
         settings.Begin();
     }
 
-    // ---------- 크레딧 창 (title-menu 55) ----------
-    void UpdateCredits(Keyboard kb, Mouse mouse)
+    // ---------- 쪽 넘기기 (input-consistency 125 A: 규칙·크레딧 공통) ----------
+    // 앞 쪽 = ←·A·휠 위 / 다음 쪽 = →·D·휠 아래·Space·Enter·클릭. 처음·끝에서는 멈춤(turn 쪽에서 막음)
+    void UpdatePager(Keyboard kb, Mouse mouse, System.Action<int> turn)
     {
-        if (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame)) TurnCredits(-1);
-        else if (kb != null && (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) TurnCredits(1);
-        else if (mouse != null)
-        {
-            float wheel = mouse.scroll.ReadValue().y;
-            if (wheel < 0f) TurnCredits(1);
-            else if (wheel > 0f) TurnCredits(-1);
-            else if (mouse.leftButton.wasPressedThisFrame) TurnCredits(1);
-        }
+        if (kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)) { turn(-1); return; }
+        if (kb != null && (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame
+                           || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) { turn(1); return; }
+        if (mouse == null) return;
+        float wheel = mouse.scroll.ReadValue().y;
+        if (wheel < 0f) turn(1);
+        else if (wheel > 0f) turn(-1);
+        else if (mouse.leftButton.wasPressedThisFrame) turn(1);
     }
+
+    // 쪽 안내 한 줄(규칙·크레딧 같은 모양). 한 쪽뿐이면 닫기만
+    static string PagerFooter(int page, int pages) =>
+        pages > 1 ? $"←→ 쪽 넘기기 ({page}/{pages})   Esc 닫기" : "Esc 닫기";
+
+    // ---------- 크레딧 창 (title-menu 55) ----------
 
     // 크레딧 쪽 넘기기(처음·끝에서 멈춤). 글이 창보다 길면 TMP가 쪽을 나눠 줌(overflowMode = Page)
     public void TurnCredits(int dir)
@@ -412,9 +415,7 @@ public class TitleMenu : MonoBehaviour
 
     void ShowCreditsFooter()
     {
-        panelFooter.text = CreditPages > 1
-            ? $"↑↓ 넘기기 ({CreditPage}/{CreditPages})   Esc 닫기"
-            : "Esc 닫기";
+        panelFooter.text = PagerFooter(CreditPage, CreditPages);   // 125 A
     }
 
     void OpenPlaceholder(string title)
@@ -430,7 +431,7 @@ public class TitleMenu : MonoBehaviour
     void ShowPage()
     {
         string section = Page < ItemPage ? FixedTitles[Page] : "아이템";
-        panelTitle.text = $"규칙 {Page + 1}/{PageCount} · {section}";
+        panelTitle.text = $"규칙 · {section}";   // 125 A: 쪽 번호는 크레딧처럼 아래 안내에
         // rules-card 105: 1쪽 = 그림 묶음(본문 글은 비움), 3쪽부터 = 아이템 줄
         if (rulesScreen != null) rulesScreen.SetActive(Page == 0);
         if (Page == 0)
@@ -452,7 +453,7 @@ public class TitleMenu : MonoBehaviour
         }
         panelBody.text = Page == 1 ? rulesActions : Page == ItemPage ? rulesItemsIntro : "";
         string tail = Page == 1 ? rulesActionsFooter + "\n" : "";
-        panelFooter.text = tail + (Page < PageCount - 1 ? "←/→ 쪽 넘기기   Esc 닫기" : "← 앞 쪽   Esc 닫기");
+        panelFooter.text = tail + PagerFooter(Page + 1, PageCount);   // 125 A
     }
 
     // heal-items 89: 아이템 줄에 first번째부터 count개(ItemType 순서) — 남는 줄은 숨김.

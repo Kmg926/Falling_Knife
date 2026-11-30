@@ -105,6 +105,7 @@ public class PhoneView : MonoBehaviour
         bool detail = game.IsConfirming;
         listGroup.SetActive(!detail);
         titleText.text = (clown ? "광대 아이템 " : "아이템 ") + $"{shown}/{MaxItems}";
+        if (game.IsTakingOver) titleText.text = "인수할 아이템";   // takeover 126: 빼앗을 칸을 고르는 중
         // device-art 109(사용자 "확인, 닫기 없애고 보유 아이템 크기를 늘리자"): 목록에선 소프트키 글자를 비움
         // — 칸을 누르면 상세, 초록·빨간 키(Space·Esc)는 그대로. 상세의 "사용·뒤로"는 남김(튜토리얼이 가리킴)
         leftLabel = detail ? (clown ? "" : "사용") : "";
