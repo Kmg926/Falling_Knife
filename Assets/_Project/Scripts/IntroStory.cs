@@ -27,7 +27,9 @@ public class IntroStory : MonoBehaviour
     [SerializeField] GameObject[] hideArtDuringIntro;
 
     [Header("에디터에서 GameScene을 바로 Play할 때도 보기 (Spec 제안 3, 평소 끔)")]
+#pragma warning disable 0414   // 2026-11-30: 에디터에서만 읽음(#if UNITY_EDITOR) → 빌드에선 "안 쓰는 값" 경고가 나서 끔. 동작은 같음
     [SerializeField] bool playInEditorWithoutTitle = false;
+#pragma warning restore 0414
 
     [Header("대사 (Grilling Q3)")]
     [SerializeField, TextArea(1, 3)] string[] lines =

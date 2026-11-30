@@ -83,7 +83,7 @@ SubShader {
 
 	Pass {
 		CGPROGRAM
-		#pragma enable_d3d11_debug_symbols
+		// #pragma enable_d3d11_debug_symbols  (꺼 둠: Unity 6.6 경고, 게임엔 디버그 기호 필요 없음)
 		#pragma vertex VertShader
 		#pragma fragment PixShader
 		#pragma shader_feature __ OUTLINE_ON
@@ -253,7 +253,7 @@ SubShader {
         Tags { "LightMode" = "XRMotionVectors" }
 		ZWrite On
 		CGPROGRAM
-		#pragma enable_d3d11_debug_symbols
+		// #pragma enable_d3d11_debug_symbols  (꺼 둠: Unity 6.6 경고, 게임엔 디버그 기호 필요 없음)
 		#pragma vertex VertShader
 		#pragma fragment PixShader
 		#pragma shader_feature __ OUTLINE_ON
