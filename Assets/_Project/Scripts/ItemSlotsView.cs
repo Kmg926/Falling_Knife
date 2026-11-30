@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // 내 아이템 슬롯 4칸(아이콘·선택 테두리·클릭). 클릭은 1~4 키와 같다.
@@ -43,6 +44,28 @@ public class ItemSlotsView : MonoBehaviour
     }
 
     TMP_Text[] keyLabels;   // more-items 127: 칸 번호 글자(스크롤하면 5~8로 바뀜)
+
+    // polish-fx 131: 마우스를 움직였을 때 올라간 칸으로 금색 틀(움직일 때만 — 키보드로 고른 칸을 가만있는 마우스가 덮지 않게)
+    Camera uiCamera;
+    bool cameraFound;
+    void Update()
+    {
+        if (game == null || !game.IsPhoneOpen || game.IsConfirming || Mouse.current == null) return;
+        if (Mouse.current.delta.ReadValue().sqrMagnitude <= 0f) return;
+        if (!cameraFound)
+        {
+            Canvas canvas = GetComponentInParent<Canvas>();
+            uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            cameraFound = true;
+        }
+        Vector2 pos = Mouse.current.position.ReadValue();
+        for (int i = 0; i < slotFrames.Length; i++)
+        {
+            if (!RectTransformUtility.RectangleContainsScreenPoint(slotFrames[i].rectTransform, pos, uiCamera)) continue;
+            game.HoverPhoneSlot(game.PhoneFirstVisible + i);
+            return;
+        }
+    }
 
     // 칸 왼쪽 위 번호 글자("Key")를 처음 쓸 때 찾아 둠 — 폰이 닫혀 있으면(꺼진 오브젝트) Awake 전에 Refresh가 불릴 수 있어서
     TMP_Text[] KeyLabels()

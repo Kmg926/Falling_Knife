@@ -543,6 +543,17 @@ public class GameManager : MonoBehaviour
         ui.Refresh(this);   // 금색 틀(ItemSlotsView)을 다시 그림
     }
 
+    // polish-fx 131(사용자 "폰에 아이템에도 호버링, 적대적 인수도"): 마우스를 올린 칸으로 금색 틀을 옮김(타이틀·일시정지 메뉴와 같음).
+    // 빈칸·(인수 고르기 중) 못 고르는 칸은 그대로. 소리는 안 냄(마우스를 움직일 때마다 딸깍거리지 않게)
+    public void HoverPhoneSlot(int slot)
+    {
+        if (!IsPhoneOpen || IsConfirming || IsPaused || IsCutscene) return;
+        if (slot < 0 || slot >= PhoneItems.Count || slot == PhoneCursor) return;
+        if (IsTakingOver && !CanTakeSlot(slot)) return;
+        PhoneCursor = slot;
+        ui.Refresh(this);
+    }
+
     // ── more-items 127 Q5·Q6: 폰 목록 스크롤. 화면엔 2줄(4칸)만, 칸이 8개면 줄 단위로 내려 봄 ──
     const int PhoneVisibleRows = 2;
     public int PhoneCapacity => (IsViewingClownPhone ? Clown : Player).Capacity;   // 지금 보는 폰의 칸 수
