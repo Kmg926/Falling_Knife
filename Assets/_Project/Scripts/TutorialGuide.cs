@@ -203,7 +203,7 @@ public class TutorialGuide : MonoBehaviour
                           "오르면 레버리지가 1 쌓이고, 네 차례가 계속된다.");
         yield return Act(Task.Trade, PlayerAction.Buy, 1);
         yield return Talk("올랐군.");
-        yield return Look(leverageArea, $"레버리지 {game.Leverage.Value} · 다음 피해 {1 + game.Leverage.Value}");
+        yield return Look(leverageArea, $"레버리지 {game.Leverage.Value} · 잔고 −{1 + game.Leverage.Value}");
         // 사용자: 피해를 수식(1 + 레버리지)으로 말하지 않기 → 레버리지 상자의 "다음 피해"를 가리키고 "판이 커진다"로
         yield return Talk("오를 때마다 레버리지가 쌓인다. 저 <color=#D9B45A>다음 피해</color>가 하락일 때 입는 손해다.",
                           "아직 네 차례다. 한 번 더 <color=#D9B45A>매수</color>해 봐.");
@@ -235,7 +235,7 @@ public class TutorialGuide : MonoBehaviour
 
         Step = 7;
         yield return Act(Task.Trade, PlayerAction.Buy, 2);
-        yield return Talk($"판이 꽤 커졌군. 지금 떨어지면 {1 + game.Leverage.Value}이다.",
+        yield return Talk($"판이 꽤 커졌군. 지금 떨어지면 {1 + game.Leverage.Value}만큼 잔고가 감소된다.",   // text-consistency 128: 사용자 lines.md #50
                           "레버리지는 최대 3까지만 쌓인다.",   // rules-card 106: 규칙 창에만 있던 한도
                           "다음 캔들이 궁금하지? 네 폰을 열어 <color=#D9B45A>차트 분석</color>을 써라.");
 
@@ -252,7 +252,7 @@ public class TutorialGuide : MonoBehaviour
         yield return Talk("내 잔고가 바닥났다. 상대 잔고를 0으로 만들면 이긴다. 진짜 판은 3라운드다.");
 
         Step = 10;
-        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 4개까지.",   // rules-card 106
+        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 지금은 4개까지, 2·3라운드엔 8개까지.",   // rules-card 106
                           "아이템은 더 있다. <color=#D9B45A>찌라시</color>는 다음 캔들을 모두에게 보여 주고 버린다.",
                           "<color=#D9B45A>거래 정지</color>는 상대 차례를 한 번 건너뛰게 한다.",
                           "<color=#D9B45A>복권</color>은 운에 맡기는 보상. <color=#D9B45A>배당금</color>은 잔고를 되찾고, <color=#D9B45A>위험 채권</color>은 반반 도박이다.",   // risk-bond 121

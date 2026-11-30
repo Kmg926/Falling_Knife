@@ -33,7 +33,7 @@ public class LeverageView : MonoBehaviour
         }
         countText.text = $"{value}/{LeverageCounter.Max}";
         // 하락 피해 = 1 + 레버리지 (GDD 04장)
-        damageText.text = $"다음 피해 {1 + value}";
+        damageText.text = $"잔고 −{1 + value}";   // text-consistency 128: "피해" 대신 잔고가 줄어드는 양
 
         // 값이 바뀌었으면(오름·0으로 돌아감 모두) 지금부터 보이기 시작
         if (lastValue >= 0 && value != lastValue) shownUntil = Time.time + fadeSeconds + showSeconds;

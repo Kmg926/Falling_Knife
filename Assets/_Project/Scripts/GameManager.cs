@@ -1170,7 +1170,7 @@ public class GameManager : MonoBehaviour
         {
             user.TakeDamage(bondLose);
             LastBondText = $"잔고 −{before - user.Balance}";
-            LastDamage = $"R{RoundNumber}, {user.Name} 위험 채권, 피해 {bondLose}";   // 결과 화면 결정타·원인
+            LastDamage = $"R{RoundNumber}, {user.Name} 위험 채권, 잔고 −{bondLose}";   // 결과 화면 결정타·원인
             audioManager.PlayImpact();
             ui.FlashDamage(user == Player);
         }
@@ -1371,7 +1371,7 @@ public class GameManager : MonoBehaviour
     // 기록: 마지막 피해. 피해 = 1 + 레버리지이므로 레버리지 = 피해 - 1 (Reset 전 값). 예) "R2, 광대 매도, 하락, 피해 3 (레버리지 2)"
     void RecordDamage(string actorAction, int damage)
     {
-        LastDamage = $"R{RoundNumber}, {actorAction}, 하락, 피해 {damage} (레버리지 {damage - 1})";
+        LastDamage = $"R{RoundNumber}, {actorAction}, 하락, 잔고 −{damage} (레버리지 {damage - 1})";
     }
 
     // 매도: 하락이면 상대가 맞는다. 어느 쪽이든 차례는 넘어간다.

@@ -69,11 +69,11 @@ public class TitleMenu : MonoBehaviour
         "<line-height=88%><color=#D9B45A>내 차례</color>에 숨겨진 캔들을 두고 매수나 매도를 고른다.\n" +
         "<color=#A39A8C>행동<pos=20%>캔들<pos=40%>결과</color>\n" +
         "매수<pos=20%><color=#6CC27F>▲ 상승</color><pos=40%>레버리지 +1, <color=#D9B45A>한 번 더</color>\n" +
-        "매수<pos=20%><color=#E46A58>▼ 하락</color><pos=40%><color=#E46A58>내가 다음 피해만큼 잃음</color>\n" +
-        "매도<pos=20%><color=#E46A58>▼ 하락</color><pos=40%><color=#E46A58>상대가 다음 피해만큼 잃음</color>\n" +
+        "매수<pos=20%><color=#E46A58>▼ 하락</color><pos=40%><color=#E46A58>내 잔고가 감소</color>\n" +
+        "매도<pos=20%><color=#E46A58>▼ 하락</color><pos=40%><color=#E46A58>상대 잔고가 감소</color>\n" +
         "매도<pos=20%><color=#6CC27F>▲ 상승</color><pos=40%>변화 없음\n" +
-        "<color=#D9B45A>레버리지</color>가 쌓일수록 다음 피해가 커진다(최대 3).\n" +
-        "피해가 나거나 라운드가 바뀌면 레버리지는 0.\n" +
+        "<color=#D9B45A>레버리지</color>가 쌓일수록 잔고가 더 많이 감소한다(최대 3).\n" +   // text-consistency 128
+        "잔고가 감소하거나 라운드가 바뀌면 레버리지는 0.\n" +
         "<color=#D9B45A>덱</color> 개수는 채울 때만 보인다. 남은 수는 직접 센다.";
     [SerializeField, TextArea(1, 2)] string rulesActionsFooter =
         "\"한 번 더\"가 아니면 차례가 상대에게 넘어간다.";
