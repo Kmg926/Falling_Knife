@@ -117,10 +117,55 @@ public class TutorialGuide : MonoBehaviour
         Canvas canvas = GetComponentInParent<Canvas>();
         uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         if (black != null) black.SetActive(false);
+        // polish-fx 129: 대신 튜토리얼 검정 판을 처음부터 덮어 둠 → Run 처음에 시작 스토리처럼 1초 동안 밝아짐
+        //               (사용자 "튜토리얼 진입이 일반 시작과 달라 너무 갑작스럽게 밝아져")
+        Image cover = FadeImage();
+        if (cover != null) cover.color = Color.black;
         if (choicesRoot != null) choicesRoot.SetActive(false);
         BuildEdges();
         ShowTask(false);
         StartCoroutine(Run());
+    }
+
+    [Header("polish-fx 129: 들어올 때 밝아짐 / 나갈 때 어두워짐")]
+    [SerializeField] float fadeInSeconds = 1f;    // 시작 스토리(IntroStory.fadeInSeconds)와 같음
+    [SerializeField] float fadeOutSeconds = 0.5f; // 타이틀 → 게임(TitleMenu.fadeOutSeconds)과 같음
+
+    Image fadeImage;   // 화면 전체 검정(코드로 만듦 — 시작 스토리의 검정은 꺼진 Intro 묶음 안에 있어 튜토리얼에선 못 씀)
+
+    // HUD 맨 위에 화면 전체를 덮는 검정 판을 한 번 만든다(클릭은 통과)
+    Image FadeImage()
+    {
+        if (fadeImage != null) return fadeImage;
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) return null;
+        var go = new GameObject("TutorialFade", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.layer = canvas.gameObject.layer;
+        var r = (RectTransform)go.transform;
+        r.SetParent(canvas.transform, false);
+        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
+        r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero;
+        r.SetAsLastSibling();
+        fadeImage = go.GetComponent<Image>();
+        fadeImage.color = Color.black;
+        fadeImage.raycastTarget = false;
+        return fadeImage;
+    }
+
+    // 검정 판을 from → to 투명도로. 0이 되면 끔. 일시정지와 상관없이 흐르게 unscaled 시간
+    IEnumerator FadeBlack(float from, float to, float seconds)
+    {
+        Image img = FadeImage();
+        if (img == null) yield break;
+        img.gameObject.SetActive(true);
+        img.transform.SetAsLastSibling();
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        {
+            img.color = new Color(0f, 0f, 0f, Mathf.Lerp(from, to, t / seconds));
+            yield return null;
+        }
+        img.color = new Color(0f, 0f, 0f, to);
+        if (to <= 0f) img.gameObject.SetActive(false);
     }
 
     // 강조 틀 = 금색 선 4개. 창 테두리 그림은 안쪽이 어두운 판이라 대상을 가려서, 그림 없는 단색 선으로(Image에 그림이 없으면 단색 사각형)
@@ -183,6 +228,7 @@ public class TutorialGuide : MonoBehaviour
     IEnumerator Run()
     {
         yield return null;   // GameManager.Start(튜토리얼 라운드 준비)가 먼저 돌게 한 프레임
+        yield return FadeBlack(1f, 0f, fadeInSeconds);   // polish-fx 129: 검정 → 밝아짐(시작 스토리와 같은 1초), 다 밝아진 뒤 첫 대사
 
         Step = 0;
         yield return Talk("연습이다. 오늘은 잃을 게 없어.",
@@ -262,6 +308,7 @@ public class TutorialGuide : MonoBehaviour
         Step = 11;
         yield return Type("이제 진짜다.");
         yield return Choose();
+        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 실전·타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
         if (Choice == 0)
         {
             IntroStory.PlayNext = true;                  // 실전은 시작 스토리부터(Q9)

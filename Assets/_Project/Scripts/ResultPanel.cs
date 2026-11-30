@@ -131,6 +131,8 @@ public class ResultPanel : MonoBehaviour
         bool survived = over && game.IsFinalVictory;
         // gameover 120(사용자 "게임 오버 창… 최대한 간소화, 플레이 타임은 넣고" → 패배만): 패배는 간소화 화면, 승리는 원래 화면
         bool simple = over && !survived && gameOverRoot != null;
+        // polish-fx 129: 패배(파산)면 배경음악에 울림·먹먹함, 아니면(승리·다시하기) 원래대로. 승리 화면은 그대로
+        if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(over && !survived);
         root.SetActive(over && !simple);
         if (gameOverRoot != null) gameOverRoot.SetActive(simple);
         if (over && (!wasOver || survived != wasSurvived))
