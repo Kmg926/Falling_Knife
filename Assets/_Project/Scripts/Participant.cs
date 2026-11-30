@@ -3,7 +3,10 @@ using System.Collections.Generic;
 // 플레이어·광대 한 명. MonoBehaviour가 아니라서 GameObject에 붙이지 않는다.
 public class Participant
 {
-    public const int MaxItems = 4;
+    public const int MaxItems = 4;     // 1라운드 칸 수(기본)
+    public const int MaxSlots = 8;     // more-items 127: 가장 많을 때 칸 수(2·3라운드) — 화면 쪽 배열 크기 기준
+    // more-items 127 Q3: 이 사람 폰의 칸 수(라운드마다 GameManager가 정함, 1라운드 4 / 2·3라운드 8). 넘치면 받지 못함
+    public int Capacity { get; }
 
     public string Name { get; }
     public int Balance { get; private set; }
@@ -41,11 +44,12 @@ public class Participant
         if (item == ItemType.Takeover) GotTakeover = true;
     }
 
-    public Participant(string name, int startingBalance)
+    public Participant(string name, int startingBalance, int capacity = MaxItems)
     {
         Name = name;
         Balance = startingBalance;
         StartingBalance = startingBalance;
+        Capacity = capacity;
     }
 
     // 잔고는 0 밑으로 내려가지 않는다.
@@ -67,7 +71,7 @@ public class Participant
     // 4개가 차 있으면 받지 못한다(버림). 받았으면 true.
     public bool AddItem(ItemType item)
     {
-        if (items.Count >= MaxItems) return false;
+        if (items.Count >= Capacity) return false;   // more-items 127: 라운드마다 정한 칸 수
         items.Add(item);
         return true;
     }

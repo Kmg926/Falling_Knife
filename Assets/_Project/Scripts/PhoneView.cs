@@ -48,7 +48,10 @@ public class PhoneView : MonoBehaviour
     [SerializeField] Color softNormal = new Color32(0xCD, 0xC4, 0xB6, 255);   // cream
     [SerializeField] Color softHover = new Color32(0xD9, 0xB4, 0x5A, 255);    // gold2 (일시정지·타이틀 메뉴와 같음)
 
-    const int MaxItems = 4;
+    [Header("more-items 127: 스크롤 표시")]
+    [SerializeField] GameObject scrollUpMark;     // 목록 오른쪽 위 ▲(위에 줄이 더 있으면)
+    [SerializeField] GameObject scrollDownMark;   // 목록 오른쪽 아래 ▼(아래에 줄이 더 있으면)
+
     string leftLabel = "", rightLabel = "";    // 지금 소프트키 글(올림 표시 "▶ "를 붙이기 전)
     bool hoverLeft, hoverRight;
     Camera uiCamera;                           // HUD Canvas가 Screen Space Camera라 마우스 위치를 이 카메라로 계산
@@ -104,7 +107,10 @@ public class PhoneView : MonoBehaviour
         int shown = game.PhoneItems.Count;
         bool detail = game.IsConfirming;
         listGroup.SetActive(!detail);
-        titleText.text = (clown ? "광대 아이템 " : "아이템 ") + $"{shown}/{MaxItems}";
+        titleText.text = (clown ? "광대 아이템 " : "아이템 ") + $"{shown}/{game.PhoneCapacity}";   // more-items 127: 2·3라운드는 /8
+        // more-items 127 Q5: 위·아래로 더 있으면 ▲·▼(목록일 때만)
+        if (scrollUpMark != null) scrollUpMark.SetActive(!detail && game.CanScrollUp);
+        if (scrollDownMark != null) scrollDownMark.SetActive(!detail && game.CanScrollDown);
         if (game.IsTakingOver) titleText.text = "인수할 아이템";   // takeover 126: 빼앗을 칸을 고르는 중
         // device-art 109(사용자 "확인, 닫기 없애고 보유 아이템 크기를 늘리자"): 목록에선 소프트키 글자를 비움
         // — 칸을 누르면 상세, 초록·빨간 키(Space·Esc)는 그대로. 상세의 "사용·뒤로"는 남김(튜토리얼이 가리킴)

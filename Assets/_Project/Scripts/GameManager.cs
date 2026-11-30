@@ -37,6 +37,13 @@ public class GameManager : MonoBehaviour
     [Header("아이템")]
     [SerializeField] ItemData[] itemDatas;
     [SerializeField] int itemsPerGrant = 2;
+    [Header("more-items 127: 2·3라운드 아이템(사용자 \"4-8개 랜덤, 폰 칸 늘리고 스크롤\")")]
+    [SerializeField] int bigItemRoundFrom = 2;   // 이 라운드부터
+    [SerializeField] int bigGrantMin = 4;        // 라운드 시작 지급 최소
+    [SerializeField] int bigGrantMax = 8;        // 라운드 시작 지급 최대(포함)
+    [SerializeField] int bigRoundCapacity = 8;   // 폰 칸 수
+    bool IsBigItemRound => !IsTutorial && RoundNumber >= bigItemRoundFrom;
+    public int LastGrantSize { get; private set; }   // 마지막 지급 때 한 사람에게 준 개수(기록용)
     // 광대 규칙 ③: 잔고가 이 값 이하이면 복권을 쓴다 (GDD는 1, gdd-changes #32)
     [SerializeField] int clownLotteryThreshold = 3;
 
@@ -370,8 +377,10 @@ public class GameManager : MonoBehaviour
 
         // 93: 시작 잔고를 범위에서 하나 뽑아 둘 다 같은 값으로(공정하게). Random.Range(int, int)는 끝 값을 빼므로 + 1
         int balance = Random.Range(config.minBalance, Mathf.Max(config.minBalance, config.maxBalance) + 1);
-        Player = new Participant("나", balance);
-        Clown = new Participant("광대", balance);
+        // more-items 127 Q3: 2·3라운드는 폰 칸 8, 1라운드는 4(튜토리얼도 4)
+        int capacity = IsBigItemRound ? bigRoundCapacity : Participant.MaxItems;
+        Player = new Participant("나", balance, capacity);
+        Clown = new Participant("광대", balance, capacity);
         Leverage = new LeverageCounter();
         Current = Player;
         Selected = PlayerAction.Buy;
@@ -383,7 +392,7 @@ public class GameManager : MonoBehaviour
         IsTakingOver = false;       // takeover 126
         takeoverSlot = -1;
         PlayerNewItems = 0;         // item-phone 65: 새 라운드 = 새 아이템(아래 GiveItems에서 다시 셈)
-        PhoneCursor = 0;
+        PhoneCursor = 0; PhoneScrollRow = 0;   // more-items 127
         PlayerKnownNext = null;
         clownKnownNext = null;
         LastResult = "";
@@ -467,7 +476,7 @@ public class GameManager : MonoBehaviour
         if (slot < 0 || slot >= Player.Items.Count) return;
         ConfirmingSlot = slot;
         ClownSilence();             // clown-tell 80: 1~4도 내 행동
-        PhoneCursor = slot;
+        PhoneCursor = slot; KeepCursorVisible();   // more-items 127 Q7: 5~8번 칸이면 따라 스크롤
         // item-phone 63: 1~4 키·폰 칸으로 고르면 폰이 그 아이템 상세로 바로 열린다(모니터가 열려 있었으면 닫음 — 둘은 동시에 안 열림)
         IsPhoneOpen = true;
         IsViewingClownPhone = false;   // item-phone 66: 1~4는 늘 내 폰(광대 폰을 보고 있었어도 내 폰으로 바뀜)
@@ -494,7 +503,7 @@ public class GameManager : MonoBehaviour
         if (IsCutscene || IsPaused || IsPresenting || IsRevealing || IsRoundOver || IsClownTurn) return;
         if (slot < 0 || slot >= Clown.Items.Count) return;
         ConfirmingSlot = slot;
-        PhoneCursor = slot;
+        PhoneCursor = slot; KeepCursorVisible();   // more-items 127
         audioManager.PlayClick();
         ui.Refresh(this);
     }
@@ -520,15 +529,53 @@ public class GameManager : MonoBehaviour
         int next;
         if (vertical)
         {
+            // more-items 127: 줄이 2개보다 많을 수 있음 → 아이템이 있는 줄들 사이에서 위·아래(끝에서 반대쪽으로)
+            int rows = (count + PhoneColumns - 1) / PhoneColumns;
             int row = PhoneCursor / PhoneColumns, col = PhoneCursor % PhoneColumns;
-            next = (1 - row) * PhoneColumns + col;   // 줄이 2개라 위·아래 모두 "다른 줄"
-            if (next >= count) return;
+            next = ((row + (dir > 0 ? 1 : -1) + rows) % rows) * PhoneColumns + col;
+            if (next >= count) return;   // 그 줄 그 열에 아이템이 없으면 그대로
         }
         else next = (PhoneCursor + (dir > 0 ? 1 : -1) + count) % count;
         if (next == PhoneCursor) return;
         PhoneCursor = next;
+        KeepCursorVisible();   // more-items 127 Q6: 금색 틀이 화면 밖으로 가면 따라 스크롤
         audioManager.PlayClick();
         ui.Refresh(this);   // 금색 틀(ItemSlotsView)을 다시 그림
+    }
+
+    // ── more-items 127 Q5·Q6: 폰 목록 스크롤. 화면엔 2줄(4칸)만, 칸이 8개면 줄 단위로 내려 봄 ──
+    const int PhoneVisibleRows = 2;
+    public int PhoneCapacity => (IsViewingClownPhone ? Clown : Player).Capacity;   // 지금 보는 폰의 칸 수
+    public int PhoneScrollRow { get; private set; }   // 화면 맨 위에 보이는 줄(0부터)
+    public int PhoneFirstVisible => PhoneScrollRow * PhoneColumns;   // 화면 첫 칸의 칸 번호
+    int PhoneRows => (PhoneCapacity + PhoneColumns - 1) / PhoneColumns;
+    public bool CanScrollUp => PhoneScrollRow > 0;
+    public bool CanScrollDown => PhoneScrollRow + PhoneVisibleRows < PhoneRows;
+
+    void KeepCursorVisible()
+    {
+        int row = PhoneCursor / PhoneColumns;
+        if (row < PhoneScrollRow) PhoneScrollRow = row;
+        else if (row >= PhoneScrollRow + PhoneVisibleRows) PhoneScrollRow = row - PhoneVisibleRows + 1;
+        PhoneScrollRow = Mathf.Clamp(PhoneScrollRow, 0, Mathf.Max(0, PhoneRows - PhoneVisibleRows));
+    }
+
+    // 휠: 한 줄씩. 금색 틀이 화면 밖으로 밀려나면 보이는 칸(아이템이 있는) 안으로 데려옴
+    public void ScrollPhone(int dir)
+    {
+        if (!IsPhoneOpen || IsConfirming || IsPaused || IsCutscene || dir == 0) return;
+        int target = Mathf.Clamp(PhoneScrollRow + (dir > 0 ? 1 : -1), 0, Mathf.Max(0, PhoneRows - PhoneVisibleRows));
+        if (target == PhoneScrollRow) return;
+        PhoneScrollRow = target;
+        int first = PhoneFirstVisible, last = first + PhoneVisibleRows * PhoneColumns - 1;
+        if (PhoneCursor < first || PhoneCursor > last)
+        {
+            int c = Mathf.Clamp(PhoneCursor, first, last);
+            if (c < PhoneItems.Count) PhoneCursor = c;
+            else if (first < PhoneItems.Count) PhoneCursor = PhoneItems.Count - 1;
+        }
+        audioManager.PlayClick();
+        ui.Refresh(this);
     }
 
     public void OpenPhone()
@@ -537,7 +584,7 @@ public class GameManager : MonoBehaviour
         ClownSilence();             // clown-tell 80: 내가 행동하면 말풍선 닫기
         IsPhoneOpen = true;
         IsViewingClownPhone = false;
-        PhoneCursor = 0;
+        PhoneCursor = 0; PhoneScrollRow = 0;   // more-items 127
         audioManager.PlayClick();
         ui.Refresh(this);
     }
@@ -549,7 +596,7 @@ public class GameManager : MonoBehaviour
         ClownSilence();             // clown-tell 80
         IsPhoneOpen = true;
         IsViewingClownPhone = true;
-        PhoneCursor = 0;
+        PhoneCursor = 0; PhoneScrollRow = 0;   // more-items 127
         audioManager.PlayClick();
         ui.Refresh(this);
     }
@@ -797,7 +844,7 @@ public class GameManager : MonoBehaviour
         ConfirmingSlot = -1;
         IsPhoneOpen = true;
         IsViewingClownPhone = true;
-        PhoneCursor = Mathf.Max(0, FirstTakeable(Player));
+        PhoneCursor = Mathf.Max(0, FirstTakeable(Player)); PhoneScrollRow = 0; KeepCursorVisible();   // more-items 127 Q8
         LastResult = "적대적 인수: 빼앗아 쓸 아이템을 고른다";
         audioManager.PlayClick();
         ui.Refresh(this);
@@ -1021,8 +1068,11 @@ public class GameManager : MonoBehaviour
             RecordGrant(Player, mine);
             return;
         }
-        for (int i = 0; i < itemsPerGrant; i++) if (Give(Player, NextItem(Player))) mine++;
-        for (int i = 0; i < itemsPerGrant; i++) if (Give(Clown, NextItem(Clown))) clowns++;
+        // more-items 127 Q1·Q2: 2·3라운드 시작 때만 4~8개(한 번 뽑아 둘 다 같은 개수), 재장전은 itemsPerGrant(2)
+        int n = IsBigItemRound && LastFillWasRoundStart ? Random.Range(bigGrantMin, bigGrantMax + 1) : itemsPerGrant;
+        LastGrantSize = n;
+        for (int i = 0; i < n; i++) if (Give(Player, NextItem(Player))) mine++;
+        for (int i = 0; i < n; i++) if (Give(Clown, NextItem(Clown))) clowns++;
         RecordGrant(Player, mine);
         RecordGrant(Clown, clowns);
     }

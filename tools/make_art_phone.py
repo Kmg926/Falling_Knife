@@ -46,6 +46,12 @@ DIGITS57 = {
     "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
     "4": ["#...#", "#...#", "#...#", "#####", "....#", "....#", "....#"],   # 위가 열린 4 — 비스듬한 4는 눕히면 뭉개져 안 읽힘(사용자 "4 가독성 별로")
     "+": [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],   # item-phone 65: 받을 때 "+N"
+    # more-items 127: 2·3라운드 칸 8개 → 5~8도(같은 5×7 둥근 픽셀 모양)
+    "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    "6": [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."],
+    "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],    # 광대 폰(더 기운 폰)용: 많이 기운 7
+    "7m": ["#####", "....#", "....#", "...#.", "...#.", "...#.", "...#."],  # 내 폰용: 줄기를 거의 세운 7 — 폰마다 기운 각도가 달라 같은 모양이면 한쪽이 "?"처럼 보였음
+    "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
 }
 
 
@@ -276,7 +282,7 @@ def top_view_src(pal, digit=None, clown=False):
         label = str(digit)
         if label.startswith("+"):          # item-phone 65: "+N" = 더하기 + 숫자(가운데 맞춤, 폭 5+1+5 칸 ×2 = 22)
             glyph57(cv, "+", 29, 15, LCD_FG, 2)
-            glyph57(cv, label[1:], 41, 15, LCD_FG, 2)
+            glyph57(cv, "7m" if label[1:] == "7" and not clown else label[1:], 41, 15, LCD_FG, 2)   # more-items 127
         elif label == "noise":              # clown-phone 84: 지지직 순간 — 화면에 가로줄 노이즈(무작위 없음, 줄마다 다른 길이)
             n0, n1, n2 = LCD_NOISE
             for r, (a, b, col) in enumerate([(26, 41, n0), (33, 54, n1), (26, 37, n2), (40, 52, n0),
@@ -284,7 +290,7 @@ def top_view_src(pal, digit=None, clown=False):
                 y = 14 + r * 2
                 cv.fill((slice(y, y + 1), slice(a, b)), col)
         elif label:                         # "" = 빈 화면(깜빡임 꺼진 순간)
-            glyph57(cv, label, 35, 15, LCD_FG, 2)   # 5×7 둥근 숫자 ×2 = 10×14 — 3×5는 "2"가 "ㄹ"처럼 보임
+            glyph57(cv, "7m" if label == "7" and not clown else label, 35, 15, LCD_FG, 2)   # more-items 127: 7은 폰마다 모양 다름. 5×7 둥근 숫자 ×2 = 10×14 — 3×5는 "2"가 "ㄹ"처럼 보임
     if clown:
         clown_damage(cv)
     top, _ = closed_mask()
@@ -931,6 +937,23 @@ def make_draft(pal):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "table8":   # more-items 127: 테이블 위 폰 개수 5~8 + 받을 때 "+5"~"+8"만 새로(0~4·+1~+4 파일은 안 건드림)
+        pal = load_pal()
+        OUT.mkdir(parents=True, exist_ok=True)
+        files = []
+        for name, g in TABLE_PHONES.items():
+            if "theta" not in g:
+                continue
+            for n in range(5, 9):
+                for lab, suf in ((n, str(n)), (f"+{n}", f"p{n}")):
+                    cn, _, _ = phone_on_table_rot(pal, g, lab)
+                    pn = OUT / f"phone-table-{name}-{suf}.png"
+                    write_png(pn, cn.rgba())
+                    files.append(pn)
+            write_png(OUT / f"phone-table-{name}-8-x4.png", phone_on_table_rot(pal, g, 8)[0].rgba().repeat(4, 0).repeat(4, 1))
+            write_png(OUT / f"phone-table-{name}-p6-x4.png", phone_on_table_rot(pal, g, "+6")[0].rgba().repeat(4, 0).repeat(4, 1))
+        print("팔레트 검사 (32색):")
+        sys.exit(0 if check32(files, pal) else 1)
     if cmd == "table":   # item-phone 66 고침: 테이블 원근으로 눕힌 접힌 폰(내 것·광대 것)
         sys.exit(0 if make_table(load_pal()) else 1)
     if cmd == "closed3d":   # item-phone 66 고침: 지금 접힌 폰 모양 그대로 입체감만(사용자: 뜻이 다름 — 테이블 위 느낌이었음)

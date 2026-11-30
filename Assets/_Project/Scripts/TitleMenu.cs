@@ -116,6 +116,7 @@ public class TitleMenu : MonoBehaviour
     [SerializeField] Sprite[] itemIconSprites;      // ItemType 순서 7개
     [SerializeField, TextArea(2, 3)] string rulesItemsIntro =
         "라운드 시작·덱 재장전 때 2개씩 받는다(최대 4개).\n" +
+        "2·3라운드 시작엔 4~8개(최대 8개, 폰을 스크롤).\n" +   // more-items 127 Q10
         "내 폰을 열어 고르고 Space로 쓴다.";
 
     public int Selected { get; private set; }
@@ -319,12 +320,23 @@ public class TitleMenu : MonoBehaviour
         return Mathf.Max(h, itemRowMinHeight);
     }
 
+    // more-items 127: 첫 아이템 쪽 줄 시작 = 본문(소개 글) 위치 − 소개 글 실제 높이 − 3. 짧으면 원래 값(-50) 그대로
+    float firstTop = -50f;
+    float FirstItemsTop()
+    {
+        if (panelBody == null) return itemRowsTopFirst;
+        RectTransform body = panelBody.rectTransform;
+        float h = panelBody.GetPreferredValues(rulesItemsIntro, body.rect.width, 0f).y;
+        return Mathf.Min(itemRowsTopFirst, body.anchoredPosition.y - h - 3f);
+    }
+
     // rules-card 123: 아이템을 위에서부터 쌓다가 아래 한계를 넘으면 다음 쪽으로 — 쪽마다 첫 아이템 번호를 남김
     void LayoutItemPages()
     {
         itemPageStart.Clear();
         int count = Mathf.Min(itemTexts.Length, itemData.Length);
-        float y = 0f, room = itemRowsTopFirst - itemRowsBottom;   // 첫 쪽은 소개 글 때문에 자리가 좁다
+        firstTop = FirstItemsTop();   // more-items 127: 소개 글이 길어지면 그 아래에서 시작
+        float y = 0f, room = firstTop - itemRowsBottom;   // 첫 쪽은 소개 글 때문에 자리가 좁다
         for (int i = 0; i < count; i++)
         {
             float h = ItemRowHeight(i);
@@ -448,7 +460,7 @@ public class TitleMenu : MonoBehaviour
             int first = k < itemPageStart.Count ? itemPageStart[k] : 0;
             int next = k + 1 < itemPageStart.Count ? itemPageStart[k + 1] : itemData.Length;
             var box = (RectTransform)itemRows.transform;
-            box.anchoredPosition = new Vector2(box.anchoredPosition.x, k == 0 ? itemRowsTopFirst : itemRowsTopRest);
+            box.anchoredPosition = new Vector2(box.anchoredPosition.x, k == 0 ? firstTop : itemRowsTopRest);
             ShowItemRows(first, next - first);
         }
         panelBody.text = Page == 1 ? rulesActions : Page == ItemPage ? rulesItemsIntro : "";

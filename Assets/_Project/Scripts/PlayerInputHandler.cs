@@ -107,8 +107,24 @@ public class PlayerInputHandler : MonoBehaviour
     // input-consistency 125 C: ↑↓·W/S는 입력 파일에 동작이 없어(게임에선 안 씀) 폰 목록일 때만 직접 읽는다
     void Update()
     {
-        if (!game.IsPhoneOpen || game.IsConfirming) return;
         Keyboard kb = Keyboard.current;
+        // more-items 127 Q7: 5~8 키 = 5~8번 칸(2·3라운드 칸이 8개). 1~4는 입력 파일 동작(Item1~4) 그대로
+        if (kb != null)
+        {
+            if (kb.digit5Key.wasPressedThisFrame) game.SelectItem(4);
+            else if (kb.digit6Key.wasPressedThisFrame) game.SelectItem(5);
+            else if (kb.digit7Key.wasPressedThisFrame) game.SelectItem(6);
+            else if (kb.digit8Key.wasPressedThisFrame) game.SelectItem(7);
+        }
+        if (!game.IsPhoneOpen || game.IsConfirming) return;
+        // more-items 127 Q6: 폰 목록에서 휠 = 한 줄 스크롤(아래로 굴리면 아래 줄)
+        Mouse mouse = Mouse.current;
+        if (mouse != null)
+        {
+            float wheel = mouse.scroll.ReadValue().y;
+            if (wheel < 0f) game.ScrollPhone(1);
+            else if (wheel > 0f) game.ScrollPhone(-1);
+        }
         if (kb == null) return;
         if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) game.MovePhoneCursor(-1, true);
         else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) game.MovePhoneCursor(1, true);
