@@ -120,7 +120,7 @@ public class TutorialGuide : MonoBehaviour
         // polish-fx 129: 대신 튜토리얼 검정 판을 처음부터 덮어 둠 → Run 처음에 시작 스토리처럼 1초 동안 밝아짐
         //               (사용자 "튜토리얼 진입이 일반 시작과 달라 너무 갑작스럽게 밝아져")
         Image cover = FadeImage();
-        if (cover != null) cover.color = Color.black;
+        if (cover != null) { cover.color = Color.black; cover.gameObject.SetActive(true); cover.transform.SetAsLastSibling(); }
         if (choicesRoot != null) choicesRoot.SetActive(false);
         BuildEdges();
         ShowTask(false);
@@ -131,42 +131,16 @@ public class TutorialGuide : MonoBehaviour
     [SerializeField] float fadeInSeconds = 1f;    // 시작 스토리(IntroStory.fadeInSeconds)와 같음
     [SerializeField] float fadeOutSeconds = 0.5f; // 타이틀 → 게임(TitleMenu.fadeOutSeconds)과 같음
 
-    Image fadeImage;   // 화면 전체 검정(코드로 만듦 — 시작 스토리의 검정은 꺼진 Intro 묶음 안에 있어 튜토리얼에선 못 씀)
+    Image fadeImage;   // 화면 전체 검정(시작 스토리의 검정은 꺼진 Intro 묶음 안에 있어 튜토리얼에선 못 씀)
 
-    // HUD 맨 위에 화면 전체를 덮는 검정 판을 한 번 만든다(클릭은 통과)
+    // polish-fx 130: 검정 판 만들기·투명도 바꾸기는 다시하기와 같은 도구(ScreenFade)를 씀
     Image FadeImage()
     {
-        if (fadeImage != null) return fadeImage;
-        Canvas canvas = GetComponentInParent<Canvas>();
-        if (canvas == null) return null;
-        var go = new GameObject("TutorialFade", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        go.layer = canvas.gameObject.layer;
-        var r = (RectTransform)go.transform;
-        r.SetParent(canvas.transform, false);
-        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
-        r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero;
-        r.SetAsLastSibling();
-        fadeImage = go.GetComponent<Image>();
-        fadeImage.color = Color.black;
-        fadeImage.raycastTarget = false;
+        if (fadeImage == null) fadeImage = ScreenFade.CreateCover(GetComponentInParent<Canvas>(), "TutorialFade");
         return fadeImage;
     }
 
-    // 검정 판을 from → to 투명도로. 0이 되면 끔. 일시정지와 상관없이 흐르게 unscaled 시간
-    IEnumerator FadeBlack(float from, float to, float seconds)
-    {
-        Image img = FadeImage();
-        if (img == null) yield break;
-        img.gameObject.SetActive(true);
-        img.transform.SetAsLastSibling();
-        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
-        {
-            img.color = new Color(0f, 0f, 0f, Mathf.Lerp(from, to, t / seconds));
-            yield return null;
-        }
-        img.color = new Color(0f, 0f, 0f, to);
-        if (to <= 0f) img.gameObject.SetActive(false);
-    }
+    IEnumerator FadeBlack(float from, float to, float seconds) => ScreenFade.Fade(FadeImage(), from, to, seconds);
 
     // 강조 틀 = 금색 선 4개. 창 테두리 그림은 안쪽이 어두운 판이라 대상을 가려서, 그림 없는 단색 선으로(Image에 그림이 없으면 단색 사각형)
     void BuildEdges()

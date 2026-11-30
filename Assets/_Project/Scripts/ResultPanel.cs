@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -58,13 +59,39 @@ public class ResultPanel : MonoBehaviour
 
     void Awake()
     {
-        retryButton.onClick.AddListener(() => game.Restart());
+        retryButton.onClick.AddListener(Retry);   // polish-fx 130: 어두워짐 → 다시 시작 → 밝아짐
         titleButton.onClick.AddListener(() => game.GoToTitle());
-        if (gameOverRetry != null) gameOverRetry.onClick.AddListener(() => game.Restart());   // 120
+        if (gameOverRetry != null) gameOverRetry.onClick.AddListener(Retry);   // 120 / polish-fx 130
         if (gameOverTitle != null) gameOverTitle.onClick.AddListener(() => game.GoToTitle());
         Canvas canvas = GetComponentInParent<Canvas>();
         uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         UseButtons(retryButton, titleButton);
+    }
+
+    // ── polish-fx 130(사용자 "다시하기 했을 때도 화면전환 자연스럽게"): 게임 시작과 같은 흐름 ──
+    // 0.5초 어두워짐(타이틀 → 게임과 같음) → 어두운 동안 처음부터 다시 → 1초 밝아짐(시작 스토리·튜토리얼과 같음) → 그때 덱 공개 연출
+    [Header("polish-fx 130: 다시하기 화면 전환")]
+    [SerializeField] float retryFadeOut = 0.5f;
+    [SerializeField] float retryFadeIn = 1f;
+    Image retryCover;
+    bool retrying;   // 전환 중 = 다시 눌러도 한 번만
+
+    void Retry()
+    {
+        if (retrying || game == null || !game.IsGameOver) return;
+        StartCoroutine(RetryRoutine());
+    }
+
+    IEnumerator RetryRoutine()
+    {
+        retrying = true;
+        if (retryCover == null) retryCover = ScreenFade.CreateCover(GetComponentInParent<Canvas>(), "RetryFade");
+        yield return ScreenFade.Fade(retryCover, 0f, 1f, retryFadeOut);
+        game.BeginIntro();   // 밝아지는 동안 덱 공개 연출·입력을 미룸(시작 스토리 중과 같은 상태)
+        game.Restart();
+        yield return ScreenFade.Fade(retryCover, 1f, 0f, retryFadeIn);
+        game.EndIntro();     // 다 밝아진 뒤 한 판 시간을 재기 시작하고 덱 공개 연출 시작
+        retrying = false;
     }
 
     // 120: 강조할 버튼 묶음을 고름(승리 화면 / 패배 화면). 글자 원문은 처음 한 번 기억(▶를 붙였다 떼려고)
@@ -84,7 +111,7 @@ public class ResultPanel : MonoBehaviour
     // input-consistency 125 B: 키보드도 일시정지·타이틀 메뉴와 같게 — ↑↓·←→(W/S/A/D)로 고르고 Space·Enter로 결정
     void Update()
     {
-        if (game == null || !game.IsGameOver || game.IsTutorial || buttons == null) return;
+        if (game == null || !game.IsGameOver || game.IsTutorial || buttons == null || retrying) return;   // 130: 전환 중엔 키 무시
         Keyboard kb = Keyboard.current;
         if (kb != null && highlighted >= 0 && Time.unscaledTime - shownAt >= keyDelay)
         {
