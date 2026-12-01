@@ -2885,6 +2885,7 @@ MonoBehaviour:
     text: "\uD750\uB984\uC744 \uBC14\uAFE8\uB2E4."
   - line: 25
     text: "<color=#D9B45A>\uC801\uB300\uC801 \uC778\uC218</color>. \uB124 \uAC78 \uAC00\uC838\uAC04\uB2E4."
+  screenMargin: 4
 --- !u!1 &248639873
 GameObject:
   m_ObjectHideFlags: 0
@@ -7660,6 +7661,9 @@ MonoBehaviour:
   introClip: {fileID: 8300000, guid: 3c1d88c108740da4bbf75abb96b52eec, type: 3}
   loopClip: {fileID: 8300000, guid: 496b44111c6ae3c4195decfe3c29a17f, type: 3}
   musicBase: 0.35
+  defeatReverb: 9
+  defeatLowpass: 1200
+  defeatFadeSeconds: 1
 --- !u!4 &788940716
 Transform:
   m_ObjectHideFlags: 0
@@ -16268,6 +16272,8 @@ MonoBehaviour:
   holdSeconds: 1
   tapSeconds: 0.25
   idleAlpha: 0.4
+  fadeInSeconds: 1
+  fadeOutSeconds: 0.5
   phoneTaskPos: {x: 6, y: -40}
   phoneTaskSize: {x: 100, y: 28}
 --- !u!1 &1471781535
@@ -20572,6 +20578,8 @@ MonoBehaviour:
   normalText: {r: 0.6392157, g: 0.6039216, b: 0.54901963, a: 1}
   dimButton: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   keyDelay: 0.4
+  retryFadeOut: 0.5
+  retryFadeIn: 1
 --- !u!114 &1887937188
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23441,17 +23449,17 @@ MonoBehaviour:
   - minBalance: 5
     maxBalance: 7
     minCards: 2
-    maxCards: 6
+    maxCards: 8
     fixedOrder: 
   - minBalance: 5
     maxBalance: 7
-    minCards: 4
+    minCards: 2
     maxCards: 8
     fixedOrder: 
   - minBalance: 10
     maxBalance: 10
-    minCards: 7
-    maxCards: 9
+    minCards: 2
+    maxCards: 8
     fixedOrder: 
   revealSeconds: 1
   clownThinkSeconds: 2
