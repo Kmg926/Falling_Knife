@@ -56,6 +56,9 @@ public class ClownSpeechView : MonoBehaviour
         new Entry { line = ClownLine.UseTakeover,     text = "<color=#D9B45A>적대적 인수</color>. 네 걸 가져간다." },
     };
 
+    [SerializeField] float screenMargin = 4f;    // polish-fx 132: 화면 왼쪽 끝과 틀 사이 최소 여백(HUD 단위)
+    float baseHeight;                            // 한 줄짜리 틀 높이(처음 값을 기억)
+
     int lastCount = -1;
     float hideAt;
 
@@ -82,7 +85,22 @@ public class ClownSpeechView : MonoBehaviour
         text.text = line;
         // 틀 폭 = 글자 폭 + 양옆 여백. 태그(<color>)는 폭에 안 들어감(TMP가 빼고 잼)
         float width = text.GetPreferredValues(line).x + padding * 2f;
-        box.sizeDelta = new Vector2(Mathf.Ceil(width), box.sizeDelta.y);   // 도트에 맞게 올림
+        // polish-fx 132(사용자 "광대의 적대적 인수 대사가 화면 밖으로 나옴"): 틀은 오른쪽 끝 기준으로 왼쪽으로 커지므로
+        // 틀 폭이 "오른쪽 끝 위치 − 화면 여백"을 넘으면 그 폭으로 묶고 글을 줄바꿈 → 틀이 아래로 늘어남(꼬리는 틀 오른쪽 가운데라 같이 내려감)
+        if (baseHeight <= 0f) baseHeight = box.sizeDelta.y;
+        float maxWidth = box.anchoredPosition.x - screenMargin;
+        if (width > maxWidth)
+        {
+            text.textWrappingMode = TextWrappingModes.Normal;
+            float oneLine = text.GetPreferredValues("가").y;
+            float h = text.GetPreferredValues(line, maxWidth - padding * 2f, 0f).y;
+            box.sizeDelta = new Vector2(Mathf.Floor(maxWidth), Mathf.Ceil(baseHeight + h - oneLine));
+        }
+        else
+        {
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            box.sizeDelta = new Vector2(Mathf.Ceil(width), baseHeight);   // 도트에 맞게 올림
+        }
         root.SetActive(true);
         hideAt = Time.time + holdSeconds;
         if (audioManager != null) audioManager.PlayClick(soundVolume);
