@@ -348,10 +348,15 @@ def make_draft(pal):
     names = list(pal)
     new_idle = draw(names)
     new_think = draw(names, look=(0, -2))          # 생각 중: 눈동자가 옆(광대 기준 오른쪽)으로
-    new_dim = dim_of(new_idle, names)
+    # 사용자 "게임 플레이에서 광대가 조명 아래에 있는데 너무 어두워"(2026-12-03): 내 턴의 불 꺼진 판이 2칸이라 옷이 거의 검정
+    # → 1칸으로(옛 광대 dim과 비슷한 밝기). 생존 화면 clown-dark는 그대로 3칸
+    new_dim = dim_of(new_idle, names, steps=1)
     old = [to_index(read_png(SPR / f"Clown/{k}.png"), pal) for k in ("clown-idle", "clown-thinking", "clown-dim")]
+    # 사용자 "승리 화면 광대도 새 그림으로"(2026-12-03): 생존 화면 Result/clown-dark = 불 꺼진 판보다 한 단계 더(3칸) 어둡게.
+    # 옛 clown-dark도 평소 그림을 dim보다 한 단계 더 어둡게 한 것이라 같은 규칙
+    new_dark = dim_of(new_idle, names, steps=3)
     files = []
-    for key, arr in (("clown-idle", new_idle), ("clown-thinking", new_think), ("clown-dim", new_dim)):
+    for key, arr in (("clown-idle", new_idle), ("clown-thinking", new_think), ("clown-dim", new_dim), ("clown-dark", new_dark)):
         p = OUT / f"{key}.png"
         write_png(p, to_canvas(arr, pal).rgba())
         files.append(p)

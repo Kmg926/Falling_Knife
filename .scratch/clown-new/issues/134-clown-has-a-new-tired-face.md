@@ -30,3 +30,5 @@
 - 2026-12-03 사용자 "바느질 자국 없애고 반영해" → 헝겊의 바느질 자국 지움. 게임에 넣음: 기본 3장을 `Sprites/Clown/`에 복사, `make_art_clown_hd.py`의 눈 상자(EYES)·힐끗 거리(PUPIL_DROP=2)·이마(FOREHEAD)·턱(CHIN_Y)을 새 그림에 맞게 바꾸고 idle·breath·twitch로 파생 29장 다시 만듦(눈 덮개는 눈동자 뺀 흰자 `sclera`). 32색 통과.
 - 2026-12-03 사용자 "넥카라 앞에 얼굴이 있는게 부자연스러워" → 칼라를 얼굴 다음에 그려 턱 아래 3줄을 덮음(턱이 칼라 속에 묻힘) + 칼라 바로 위 턱 그늘 1줄. 다시 반영(기본 3장 + 파생 29장). MCP Play 타이틀 화면에서 확인.
 - 2026-12-03 사용자 "바느질 자국이랑 저 헝겊같은거도 없애야지" → 왼쪽 갈색 헝겊을 통째로 뺌. 다시 반영(기본 3장 + 파생 29장), MCP Play 타이틀에서 확인.
+- 2026-12-03 사용자 "승리 화면 광대도 새 그림으로 바꿔" → `make_art_clown_new.py draft`가 `clown-dark.png`도 만듦(평소 그림을 3칸 어둡게 = 불 꺼진 판보다 한 단계 더, 옛 clown-dark와 같은 규칙, 7색). `Sprites/Result/clown-dark.png` 교체. MCP Play에서 결과 화면을 강제로 띄워 광대 자리 확인(`result-clown-dark.png`).
+- 2026-12-03 사용자 "게임 플레이에서 광대가 조명 아래에 있는데 너무 어두워" → 원인: 내 턴엔 광대가 불 꺼진 판(`clown-dim`, ClownView `IsLit` 거짓)을 쓰는데 새 dim이 2칸 어둡게라 옷이 거의 검정. 조명(LampLight 1.3)을 더한 시험은 차이가 거의 없음 → dim을 1칸으로(옛 dim과 비슷한 밝기, 17색). 파생 dim 장들도 다시 만듦. MCP Play 캡처 전 `game-dim-2step-before.png` / 후 `game-dim-1step.png`. 생존 화면 `clown-dark`는 3칸 그대로.
