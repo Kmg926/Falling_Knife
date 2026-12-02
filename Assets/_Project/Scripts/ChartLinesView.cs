@@ -33,6 +33,11 @@ public class ChartLinesView : MonoBehaviour
     [SerializeField] float idleSpikeMax = 0f;       // 타이틀: 12. GameScene은 0(끔) → 공개 결과에만 반응
     float idleSpikeTimer = -1f;
 
+    [Header("글자 뒤 흐리게 (title-chart 135, 타이틀 전용 — 크기 0이면 끔)")]
+    [SerializeField] RectInt dimArea = new RectInt(0, 0, 0, 0);   // 텍스처 도트 좌표(왼쪽 아래 0,0). 이 안의 선을 흐리게
+    [SerializeField, Range(0f, 1f)] float dimAlpha = 0.35f;        // 영역 안 선의 진하기(1 = 그대로)
+    [SerializeField] int dimEdge = 12;                             // 영역 가장자리에서 이만큼(도트)에 걸쳐 서서히 흐려짐
+
     [Header("색 (팔레트, 어두운 단계 — Spec 제안 6)")]
     [SerializeField] Color32 redLine = new Color32(0x6E, 0x26, 0x24, 255);     // red1
     [SerializeField] Color32 redShadow = new Color32(0x4E, 0x1A, 0x19, 255);   // red0
@@ -165,6 +170,7 @@ public class ChartLinesView : MonoBehaviour
         Array.Clear(pixels, 0, pixels.Length);        // 투명으로 비움(뒤 방 그림이 보이게)
         DrawLine(blue, blueLine, blueShadow);
         DrawLine(red, redLine, redShadow);            // 빨강을 위에
+        DimArea();
         tex.SetPixels32(pixels);
         tex.Apply(false);
     }
@@ -180,6 +186,24 @@ public class ChartLinesView : MonoBehaviour
             for (int y = lo; y <= hi; y++) Set(x, y, line);
             if (pixels[Index(x, lo - 1)].a == 0) Set(x, lo - 1, shadow);
         }
+    }
+
+    // title-chart 135: 제목·부제 뒤를 지나는 선을 흐리게(글자가 묻히지 않게). 가장자리는 dimEdge 도트에 걸쳐 서서히.
+    void DimArea()
+    {
+        if (dimArea.width <= 0 || dimArea.height <= 0) return;
+        for (int y = Mathf.Max(0, dimArea.yMin - dimEdge); y < Mathf.Min(height, dimArea.yMax + dimEdge); y++)
+            for (int x = Mathf.Max(0, dimArea.xMin - dimEdge); x < Mathf.Min(width, dimArea.xMax + dimEdge); x++)
+            {
+                int i = y * width + x;
+                if (pixels[i].a == 0) continue;
+                // 영역 밖으로 떨어진 거리(가로·세로 중 큰 쪽) → 0이면 완전히 흐리게, dimEdge 이상이면 그대로
+                int dx = Mathf.Max(dimArea.xMin - x, x - (dimArea.xMax - 1), 0);
+                int dy = Mathf.Max(dimArea.yMin - y, y - (dimArea.yMax - 1), 0);
+                float t = dimEdge > 0 ? Mathf.Clamp01(Mathf.Max(dx, dy) / (float)dimEdge) : 1f;
+                float a = Mathf.Lerp(dimAlpha, 1f, t);
+                pixels[i].a = (byte)Mathf.RoundToInt(pixels[i].a * a);
+            }
     }
 
     int Index(int x, int y) => Mathf.Clamp(y, 0, height - 1) * width + x;

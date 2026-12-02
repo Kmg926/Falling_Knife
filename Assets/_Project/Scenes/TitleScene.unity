@@ -151,6 +151,9 @@ MonoBehaviour:
   introClip: {fileID: 8300000, guid: 3c1d88c108740da4bbf75abb96b52eec, type: 3}
   loopClip: {fileID: 8300000, guid: 496b44111c6ae3c4195decfe3c29a17f, type: 3}
   musicBase: 0.35
+  defeatReverb: 9
+  defeatLowpass: 1200
+  defeatFadeSeconds: 1
 --- !u!4 &36848166
 Transform:
   m_ObjectHideFlags: 0
@@ -4269,7 +4272,7 @@ Transform:
   m_GameObject: {fileID: 1511507079}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 72, z: 0}
+  m_LocalPosition: {x: -160, y: 72, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4288,7 +4291,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChartLinesView
   game: {fileID: 0}
-  width: 320
+  width: 640
   height: 160
   samplesPerSecond: 30
   waveDots: 24
@@ -4302,6 +4305,13 @@ MonoBehaviour:
   settleSeconds: 2
   idleSpikeMin: 8
   idleSpikeMax: 12
+  dimArea:
+    x: 20
+    y: 60
+    width: 410
+    height: 100
+  dimAlpha: 0.35
+  dimEdge: 12
   redLine:
     serializedVersion: 2
     rgba: 4280559214
