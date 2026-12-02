@@ -2565,6 +2565,7 @@ MonoBehaviour:
   clickClip: {fileID: 8300000, guid: aa56820f8d2dd214ba74c70a9a3f98e3, type: 3}
   shuffleClip: {fileID: 8300000, guid: 00af506cd488169448c5701d9844dadb, type: 3}
   buzzClip: {fileID: 8300000, guid: 01cbdacc3ba2adf459e68df86dd1f311, type: 3}
+  clownVoiceClip: {fileID: 8300000, guid: 9108e2f610a10cc4d8b3161f3aece34c, type: 3}
   sfxSource: {fileID: 242777083}
   voiceSource: {fileID: 242777085}
   masterVolume: 1
@@ -11490,7 +11491,7 @@ MonoBehaviour:
   punctSeconds: 0.2
   ellipsisSeconds: 0.4
   dotSeconds: 0.12
-  voicePitch: 0.75
+  voicePitch: 1
   voicePitchJitter: 0.05
   nextMarkRect: {fileID: 177730529}
   bobSeconds: 0.5
@@ -14019,6 +14020,13 @@ MonoBehaviour:
   settleSeconds: 2
   idleSpikeMin: 0
   idleSpikeMax: 0
+  dimArea:
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  dimAlpha: 0.35
+  dimEdge: 12
   redLine:
     serializedVersion: 2
     rgba: 4280559214
@@ -16265,7 +16273,7 @@ MonoBehaviour:
   dotSeconds: 0.12
   charsPerSound: 2
   typeVolume: 0.3
-  voicePitch: 0.75
+  voicePitch: 1
   voicePitchJitter: 0.05
   selectedColor: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
   normalColor: {r: 0.6392157, g: 0.6039216, b: 0.54901963, a: 1}

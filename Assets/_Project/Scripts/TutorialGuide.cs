@@ -325,7 +325,7 @@ public class TutorialGuide : MonoBehaviour
             lineText.maxVisibleCharacters = shown;
             char c = lineText.textInfo.characterInfo[shown - 1].character;
             if (!char.IsWhiteSpace(c) && ".,?!…".IndexOf(c) < 0 && sounded++ % charsPerSound == 0)
-                audioManager.PlayVoice(typeVolume, voicePitch + UnityEngine.Random.Range(-voicePitchJitter, voicePitchJitter));
+                audioManager.PlayClownVoice(typeVolume, voicePitch + UnityEngine.Random.Range(-voicePitchJitter, voicePitchJitter));   // 136: 전용 목소리
             float wait = IntroStory.PauseAfter(Plain(count), shown - 1, charSeconds, punctSeconds, ellipsisSeconds, dotSeconds);
             for (float t = 0f; t < wait && !advance; t += Time.deltaTime) yield return null;
         }

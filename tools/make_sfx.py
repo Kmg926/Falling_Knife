@@ -8,6 +8,7 @@
     python tools/make_sfx.py <출력 폴더>
     예) python tools/make_sfx.py .scratch/art-sound/candidates
     python tools/make_sfx.py buzz <출력 폴더>   # item-phone 62: 진동음 후보 A·B·C만
+    python tools/make_sfx.py voice <출력 폴더>  # clown-voice 136: 광대 목소리 후보 A·B·C만
 """
 import os
 import sys
@@ -170,6 +171,50 @@ def buzz(rng, variant):
     return normalize(fade_out(x), -14.5)
 
 
+# ---------- 광대 목소리 (0.06~0.1초): 대사 글자마다 (clown-voice 136) ----------
+# 사용자(2026-12-03) "광대가 말할 때 나는 소리를 좀 더 낮은 소리로 어울리게" → 클릭음 대신 낮은 웅얼거림 한 토막.
+# 게임에서 글자마다 높낮이를 ±5% 흔들어 말처럼 들리게 한다(코드 쪽).
+def voice(rng, variant):
+    def env(t, attack=0.006):
+        # 앞 6ms에 걸쳐 올라옴(딱 소리 없게) → 지수로 줄어듦
+        return np.minimum(1, t / attack) * np.exp(-t * 28)
+    if variant == "A":   # 낮은 콧소리 "음" 130Hz, 배음 3개
+        t = t_axis(0.08)
+        x = sum(np.sin(2 * np.pi * 130 * k * t) / k for k in (1, 2, 3))
+        x = np.convolve(x, np.ones(8) / 8, mode="same") * env(t)
+    elif variant == "B":  # 거친 목소리 "웅" 95Hz 톱니 + 잡음, 먹먹하게
+        t = t_axis(0.09)
+        saw = 2 * ((t * 95) % 1.0) - 1
+        x = saw + smooth_noise(rng, len(t), 10) * 0.25
+        x = np.convolve(x, np.ones(14) / 14, mode="same") * env(t)
+    elif variant == "C":  # C: 낮게 떨어지는 "웅" 170→120Hz, 둥근 소리
+        t = t_axis(0.07)
+        f = 170 - 50 * (t / t[-1])
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x = (np.sin(ph) + 0.35 * np.sin(2 * ph)) * env(t, 0.004)
+    # 2026-12-03 사용자(B를 듣고) "약간 에코가 있는 느낌. 조금 더 둔탁했으면" → 꼬리를 짧게(빨리 줄어듦), 높은 소리를 더 깎음
+    elif variant == "D":  # B를 짧고 먹먹하게: 95Hz 톱니, 0.06초, 감쇠 ×2.5, 이동평균 2번(높은 소리 더 깎음)
+        t = t_axis(0.06)
+        saw = 2 * ((t * 95) % 1.0) - 1
+        x = saw + smooth_noise(rng, len(t), 16) * 0.15
+        for _ in range(2):
+            x = np.convolve(x, np.ones(24) / 24, mode="same")
+        x = x * np.minimum(1, t / 0.005) * np.exp(-t * 70)
+    elif variant == "F":  # 사용자 "B와 D 사이, 높이는 B에 가깝게": 0.075초, 감쇠 48(B 28·D 70 사이), 높은 소리는 B보다 조금만 더 깎음(이동평균 18 한 번)
+        t = t_axis(0.075)
+        saw = 2 * ((t * 95) % 1.0) - 1
+        x = saw + smooth_noise(rng, len(t), 12) * 0.2
+        x = np.convolve(x, np.ones(18) / 18, mode="same")
+        x = x * np.minimum(1, t / 0.005) * np.exp(-t * 48)
+    else:                 # E: 더 둔탁하게 "둥" 80Hz, 0.05초, 사인 위주 + 약한 톱니, 감쇠 ×3.5
+        t = t_axis(0.05)
+        saw = 2 * ((t * 80) % 1.0) - 1
+        x = np.sin(2 * np.pi * 80 * t) + saw * 0.35
+        x = np.convolve(x, np.ones(40) / 40, mode="same")
+        x = x * np.minimum(1, t / 0.004) * np.exp(-t * 100)
+    return normalize(fade_out(x, 6 if variant in "DEF" else 8), -12.0)
+
+
 SOUNDS = [
     ("impact", impact, (0.3, 0.4)),
     ("tick", tick, (0.05, 0.08)),
@@ -180,15 +225,21 @@ SOUNDS = [
 
 def main():
     # item-phone 62: "buzz <출력 폴더>"면 진동음 후보만(기존 4종 후보 파일은 건드리지 않음)
-    only_buzz = len(sys.argv) > 1 and sys.argv[1] == "buzz"
-    args = sys.argv[2:] if only_buzz else sys.argv[1:]
+    # clown-voice 136: "voice <출력 폴더>"면 광대 목소리 후보만
+    only = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("buzz", "voice") else None
+    args = sys.argv[2:] if only else sys.argv[1:]
     out = args[0] if args else os.path.join(".scratch", "art-sound", "candidates")
     os.makedirs(out, exist_ok=True)
     rng = np.random.default_rng(SEED)
     rows = []
-    sounds = [("buzz", buzz, (0.45, 0.6))] if only_buzz else SOUNDS
+    if only == "buzz":
+        sounds = [("buzz", buzz, (0.45, 0.6))]
+    elif only == "voice":
+        sounds = [("voice", voice, (0.05, 0.1))]
+    else:
+        sounds = SOUNDS
     for name, make, (lo, hi) in sounds:
-        for v in "ABC":
+        for v in ("ABCDEF" if name == "voice" else "ABC"):
             x = make(rng, v)
             path = os.path.join(out, f"{name}-{v}.wav")
             write_wav(path, x)

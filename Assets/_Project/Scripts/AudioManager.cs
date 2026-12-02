@@ -9,6 +9,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField] AudioClip clickClip;
     [SerializeField] AudioClip shuffleClip;
     [SerializeField] AudioClip buzzClip;          // item-phone 65: 아이템을 받아 폰이 울릴 때(진동음 B, 볼륨 절반)
+    [SerializeField] AudioClip clownVoiceClip;    // clown-voice 136: 광대 목소리 전용(낮고 거친 "웅", 후보 F). 비어 있으면 클릭음
 
     [Header("재생기")]
     [SerializeField] AudioSource sfxSource;
@@ -56,6 +57,16 @@ public class AudioManager : MonoBehaviour
         if (clickClip == null || masterVolume <= 0f) return;
         voiceSource.pitch = pitch;
         voiceSource.PlayOneShot(clickClip, masterVolume * scale);
+    }
+
+    // clown-voice 136: 광대가 말할 때(인트로·튜토리얼 글자, 게임 중 말풍선). 전용 목소리 클립을 목소리 재생기로.
+    // 복권 결과음은 그대로 PlayVoice(클릭음 높낮이)를 쓴다 — 광대 목소리가 아니므로
+    public void PlayClownVoice(float scale, float pitch)
+    {
+        if (clownVoiceClip == null || voiceSource == null) { PlayVoice(scale, pitch); return; }
+        if (masterVolume <= 0f) return;
+        voiceSource.pitch = pitch;
+        voiceSource.PlayOneShot(clownVoiceClip, masterVolume * scale);
     }
 
     // item-phone 65: 두 폰이 같은 순간에 울려도 진동음은 한 번만(0.1초 안의 두 번째 요청은 무시)

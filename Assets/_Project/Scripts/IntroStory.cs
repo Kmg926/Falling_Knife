@@ -365,7 +365,7 @@ public class IntroStory : MonoBehaviour
             char c = line[shown - 1];
             // 92: 글자 소리 = 광대 목소리(낮게 + 조금 무작위). 문장부호에는 소리 없음(멈춤이 대신 말함)
             if (!char.IsWhiteSpace(c) && !IsPunct(c) && sounded++ % charsPerSound == 0)
-                audioManager.PlayVoice(typeVolume, voicePitch + Random.Range(-voicePitchJitter, voicePitchJitter));
+                audioManager.PlayClownVoice(typeVolume, voicePitch + Random.Range(-voicePitchJitter, voicePitchJitter));   // 136: 전용 목소리
             // 92: WaitForSeconds 대신 직접 기다림 → 문장부호 멈춤 중에 눌러도 바로 줄 전체
             float wait = Delay(line, shown - 1);
             for (float t = 0f; t < wait && !advance; t += Time.deltaTime) yield return null;

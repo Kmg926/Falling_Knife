@@ -103,7 +103,7 @@ public class ClownSpeechView : MonoBehaviour
         }
         root.SetActive(true);
         hideAt = Time.time + holdSeconds;
-        if (audioManager != null) audioManager.PlayClick(soundVolume);
+        if (audioManager != null) audioManager.PlayClownVoice(soundVolume, 1f);   // clown-voice 136: 클릭음 대신 광대 목소리 한 번
     }
 
     // 보인 뒤 holdSeconds가 지나면 닫음(일시정지 중엔 Time.time이 멈춰 그대로 남음)
