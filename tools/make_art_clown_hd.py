@@ -133,8 +133,8 @@ def make_draft(pal):
 
 # ---------- Ticket 46: 숨쉬기·눈 그림 ----------
 CHIN_Y = 136                 # 이 줄부터 아래(턱 아래 = 목·나비넥타이·몸)가 숨쉬기로 내려감(2배 그림 기준)
-EYES = [(73, 63, 90, 87), (105, 63, 122, 87)]   # 왼쪽·오른쪽 눈 마름모 상자(x0, y0, x1, y1), 눈동자 2x6이 가운데
-PUPIL_DROP = 5               # 힐끗: 눈동자를 아래(플레이어 쪽)로 5도트
+EYES = [(70, 75, 90, 87), (102, 75, 122, 87)]   # 왼쪽·오른쪽 눈 상자(x0, y0, x1, y1). clown-new 134 반쯤 감긴 눈(전: 마름모 (73,63,90,87)·(105,63,122,87))
+PUPIL_DROP = 2               # 힐끗: 눈동자를 아래(플레이어 쪽)로 2도트(clown-new 134: 눈 안쪽 높이 6도트라 5 → 2)
 
 
 def breathe(idx, k):
@@ -164,7 +164,25 @@ def eye_interior(idx, names, box):
     return full
 
 
-FOREHEAD = (96, 52)          # 이마 가운데(x, y): 얼굴 바탕색을 여기서 읽음(밝은 = cream, 어두운 = gray1)
+FOREHEAD = (96, 68)          # 이마 가운데(x, y) — clown-new 134: 모자 챙 아래로(전 (96, 52)): 얼굴 바탕색을 여기서 읽음(밝은 = cream, 어두운 = gray1)
+
+
+def sclera(idx, names, inner):
+    """눈 안쪽에서 눈동자만 지운 흰자 그림(clown-real 133: 윗꺼풀 그늘·핏발이 있어 한 가지 색으로 덮으면 사라짐).
+    눈동자 칸은 같은 줄의 가장 가까운 흰자 칸 색으로 채움. inner 밖은 -1."""
+    pupil = names.index("bg0")
+    out = np.full(idx.shape, -1)
+    out[inner] = idx[inner]
+    for y, x in zip(*np.nonzero(inner & (idx == pupil))):
+        for d in range(1, idx.shape[1]):
+            cand = [x - d, x + d]
+            got = [c for c in cand if 0 <= c < idx.shape[1] and inner[y, c] and idx[y, c] != pupil]
+            if got:
+                out[y, x] = idx[y, got[0]]
+                break
+        else:
+            out[y, x] = int(idx[FOREHEAD[1], FOREHEAD[0]])
+    return out
 
 
 def eye_overlays(idx, names, inners):
@@ -182,7 +200,7 @@ def eye_overlays(idx, names, inners):
         mid = (ys.min() + ys.max()) // 2
         blink[inner] = lid                                      # 감은 눈꺼풀
         blink[inner & (np.arange(idx.shape[0])[:, None] == mid)] = line   # 가운데 감은 줄
-        glance[inner] = face                                    # 눈동자 지우고
+        glance[inner] = sclera(idx, names, inner)[inner]        # 눈동자 지우고(흰자 그늘·핏발은 그대로, clown-real 133)
         pys, pxs = np.nonzero(inner & (idx == pupil))
         for y, x in zip(pys, pxs):                              # 같은 모양 눈동자를 아래로
             if inner[min(y + PUPIL_DROP, idx.shape[0] - 1), x]:
@@ -322,8 +340,9 @@ def twitch_overlays(idx, names, inners):
     for side, inner in enumerate(inners):
         pys, pxs = np.nonzero(inner & (idx == pupil))
         cy, cx = int(round(pys.mean())), int(round(pxs.mean()))
+        white = sclera(idx, names, inner)[inner]               # clown-real 133: 한 색(face) 대신 흰자 그림
         for k in out:
-            out[k][inner] = face
+            out[k][inner] = white
         # 바늘 눈동자: 가운데 2×2
         for y in (cy - 1, cy):
             for x in (cx - 1, cx):
@@ -361,7 +380,8 @@ def make_twitch(pal):
     for inner in inners:
         inner_all |= inner
     fill = np.full(lit.shape, -1)
-    fill[inner_all] = face
+    for inner in inners:
+        fill[inner] = sclera(lit, names, inner)[inner]         # clown-real 133: 흰자 그림(전: face 한 색)
     mask = np.full(lit.shape, -1)
     mask[inner_all] = names.index("cream2")       # 가리개 모양만 쓰임(색은 안 보임)
     for nm, arr in (("eyes-twitch-fill", fill), ("eyes-twitch-mask", mask)):
