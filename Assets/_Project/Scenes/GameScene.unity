@@ -20585,6 +20585,21 @@ MonoBehaviour:
   highlightText: {r: 0.8509804, g: 0.7058824, b: 0.3529412, a: 1}
   normalText: {r: 0.6392157, g: 0.6039216, b: 0.54901963, a: 1}
   dimButton: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  lampLights:
+  - {fileID: 1540105132}
+  - {fileID: 438246877}
+  lampLight: {fileID: 225254869}
+  roomFlicker: {fileID: 1122840857}
+  clownView: {fileID: 587867402}
+  blinkCount: 3
+  blinkOff: 0.08
+  blinkOn: 0.12
+  afterLightsOut: 0.4
+  musicDuck: 0.35
+  musicFadeSeconds: 1
+  darkenSeconds: 0.4
+  brightenSeconds: 0.3
+  lineSeconds: 0.3
   keyDelay: 0.4
   retryFadeOut: 0.5
   retryFadeIn: 1

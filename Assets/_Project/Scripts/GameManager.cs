@@ -147,6 +147,24 @@ public class GameManager : MonoBehaviour
         ui.Refresh(this);
     }
 
+    // ── result-fx 137: 한 판이 끝난 뒤 결과 화면 앞 연출. 판정은 하지 않고, 연출 동안 Space·클릭·Esc를 "건너뛰기"로 모은다. ──
+    // 연출을 돌리는 쪽은 ResultPanel. 덱 공개 연출과 같은 SkipRequested를 쓴다.
+    public bool IsEnding { get; private set; }
+
+    public void BeginEnding()
+    {
+        IsEnding = true;
+        SkipRequested = false;
+        ui.Refresh(this);
+    }
+
+    public void EndEnding()
+    {
+        IsEnding = false;
+        SkipRequested = false;
+        ui.Refresh(this);
+    }
+
     // ── 시작 스토리 시네마틱 (intro-story 77). 판정은 하지 않고, 시네마틱 동안 게임 입력과 덱 공개 연출만 미룬다. ──
     public bool IsIntro { get; private set; }
 
@@ -421,8 +439,8 @@ public class GameManager : MonoBehaviour
     {
         if (IsCutscene || IsPaused || IsRevealing) return;
 
-        // 연출 중 Space = 건너뛰기 (Q3)
-        if (IsPresenting)
+        // 연출 중 Space = 건너뛰기 (Q3). result-fx 137: 결과 화면 앞 연출도 같음
+        if (IsPresenting || IsEnding)
         {
             SkipRequested = true;
             return;
@@ -651,6 +669,12 @@ public class GameManager : MonoBehaviour
     // Esc(아이템 확인 중이 아닐 때): 멈추기 ↔ 계속. 한 판이 끝난 결과 화면에서는 멈추지 않는다.
     public void TogglePause()
     {
+        // result-fx 137 Q11: 결과 화면 앞 연출 중 Esc = 일시정지 대신 건너뛰기
+        if (IsEnding)
+        {
+            SkipRequested = true;
+            return;
+        }
         // game-settings 91: 설정 창이 열려 있으면 Esc = 설정 닫기(일시정지 메뉴로, 톱니로 열었으면 게임으로)
         if (IsSettingsOpen)
         {

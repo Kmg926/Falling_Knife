@@ -43,7 +43,15 @@ public class ClownView : MonoBehaviour
         // 광대 차례이거나 라운드가 끝났으면 광대에게 조명(전과 같은 규칙) — 어떤 그림을 쓸지는 Animator가 정함
         bool lit = game.Current == game.Clown || game.IsRoundOver;
         animator.SetBool(IsThinking, game.IsClownThinking);
-        animator.SetBool(IsLit, lit);
+        animator.SetBool(IsLit, lit && !lightsOut);   // result-fx 137: 전등이 꺼졌으면 어둡게
+    }
+
+    // result-fx 137: 승리 연출에서 전등이 꺼지면 광대도 어둡게(다시하기 때 false로 되돌림). 바로 반영
+    bool lightsOut;
+    public void SetLightsOut(bool on)
+    {
+        lightsOut = on;
+        if (on) animator.SetBool(IsLit, false);
     }
 
     // 매 프레임: 깜빡임·힐끗 타이머. Time.deltaTime이라 일시정지(timeScale 0)면 같이 멈춤
