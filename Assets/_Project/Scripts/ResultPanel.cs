@@ -63,6 +63,10 @@ public class ResultPanel : MonoBehaviour
     [SerializeField] float brightenSeconds = 0.3f;   // 생존 화면이 밝아짐
     [SerializeField] float lineSeconds = 0.3f;       // 줄 사이 간격(생존 → 이유 → 결정타 → 기록 → 버튼)
 
+    [Header("result-fx 138: 패배 연출 — 광대 말풍선을 읽을 시간 → 화면이 멈춤 → 뚝 GAME OVER")]
+    [SerializeField] float defeatHold = 2f;          // 피해 순간 뒤 광대 말풍선("하하." 등)이 떠 있는 시간
+    [SerializeField] float freezeSeconds = 0.3f;     // 화면 전체가 멈춘 듯(timeScale 0) 있는 시간
+
     float[] lampAlpha;       // 처음 투명도(되돌릴 값)
     float lampIntensity;     // 처음 조명 세기
     bool revealed;           // 결과 화면을 보여도 되나(승리는 연출 뒤에 true)
@@ -195,7 +199,8 @@ public class ResultPanel : MonoBehaviour
         // gameover 120(사용자 "게임 오버 창… 최대한 간소화, 플레이 타임은 넣고" → 패배만): 패배는 간소화 화면, 승리는 원래 화면
         bool simple = over && !survived && gameOverRoot != null;
         // polish-fx 129: 패배(파산)면 배경음악에 울림·먹먹함, 아니면(승리·다시하기) 원래대로. 승리 화면은 그대로
-        if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(over && !survived);
+        // 138: 패배 음악 먹먹함은 GAME OVER가 실제로 켜질 때부터(연출 중엔 아직 아님)
+        if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(over && !survived && revealed);
 
         // 137: 끝난 순간 / 다시 시작한 순간을 먼저 기억해 둔다(아래 연출 시작이 Refresh를 다시 불러도 두 번 시작하지 않게)
         bool justOver = over && !wasOver;
@@ -204,8 +209,8 @@ public class ResultPanel : MonoBehaviour
         if (justReset) RestoreRoom();
         if (justOver)
         {
-            revealed = !survived;   // 137: 승리는 연출이 끝나야 보여 줌. 패배는 아직 바로(138에서 연출)
-            if (survived) StartCoroutine(VictoryRoutine());
+            revealed = false;   // 137·138: 승리·패배 모두 연출이 끝나야 결과 화면을 보여 줌
+            StartCoroutine(survived ? VictoryRoutine() : DefeatRoutine());
         }
 
         bool showing = over && revealed;
@@ -293,10 +298,30 @@ public class ResultPanel : MonoBehaviour
         game.EndEnding();
     }
 
-    // seconds만큼 기다림. 건너뛰기를 누르면 바로 끝
+    // ── 138: 패배 연출. 피해 순간의 흔들림·붉은 깜빡임·광대 말풍선은 판정에서 이미 나옴 → 읽을 시간 → 멈춤 → 뚝 ──
+    IEnumerator DefeatRoutine()
+    {
+        game.BeginEnding();
+        yield return Wait(defeatHold);
+
+        // 화면 전체를 멈춘 듯: 시간 0 → 광대 숨쉬기·시세 선·말풍선이 그대로 굳음(소리는 계속)
+        if (!game.SkipRequested)
+        {
+            Time.timeScale = 0f;
+            yield return Wait(freezeSeconds);
+            Time.timeScale = 1f;
+        }
+
+        // 페이드 없이 바로 GAME OVER (건너뛰기 포함)
+        Time.timeScale = 1f;
+        revealed = true;
+        game.EndEnding();   // 안에서 화면 갱신 → GAME OVER 켜짐·패배 음악 먹먹함 시작
+    }
+
+    // seconds만큼 기다림. 건너뛰기를 누르면 바로 끝. 138: 멈춤(timeScale 0) 중에도 흐르게 unscaled 시간
     IEnumerator Wait(float seconds)
     {
-        for (float t = 0f; t < seconds && !game.SkipRequested; t += Time.deltaTime) yield return null;
+        for (float t = 0f; t < seconds && !game.SkipRequested; t += Time.unscaledDeltaTime) yield return null;
     }
 
     // 검은 판 투명도 from → to. 건너뛰기면 바로 to
