@@ -123,11 +123,38 @@ public class ChartLinesView : MonoBehaviour
         spikeTime = 0f;
     }
 
+    // result-fx 150(Grilling Q59): 패배 화면 — 선이 곤두박질쳐 바닥에 머묾(회복 없음). Release로 평소대로
+    bool crashed;
+    public void Crash(float target, float seconds)
+    {
+        if (crashed) return;   // 건너뛰기 끝 블록에서 또 불려도 한 번만
+        crashed = true;
+        spikeFrom = Spike;
+        spikeTarget = target;
+        spikeTime = 0f;
+        crashSeconds = seconds;
+    }
+    float crashSeconds;
+
+    public void Release()
+    {
+        crashed = false;
+        Spike = 0f;
+        spikeTime = -1f;
+    }
+
     void UpdateSpike(float dt)
     {
         if (spikeTime < 0f) return;
         spikeTime += dt;
         float t = spikeTime;
+        if (crashed)
+        {
+            // 처음엔 천천히, 끝으로 갈수록 빠르게(k²) 떨어져 바닥에 머묾
+            float k = Mathf.Clamp01(t / crashSeconds);
+            Spike = Mathf.Lerp(spikeFrom, spikeTarget, k * k);
+            return;
+        }
         if (t < dropSeconds) Spike = Mathf.Lerp(spikeFrom, spikeTarget, Tween.EaseOutCubic(t / dropSeconds));
         else if ((t -= dropSeconds) < recoverSeconds) Spike = Mathf.Lerp(spikeTarget, spikeTarget * 0.5f, t / recoverSeconds);
         else if ((t -= recoverSeconds) < settleSeconds) Spike = Mathf.Lerp(spikeTarget * 0.5f, 0f, t / settleSeconds);

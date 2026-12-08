@@ -112,6 +112,8 @@ public class UIManager : MonoBehaviour
         {
             if (clownTintRoutine != null) StopCoroutine(clownTintRoutine);
             clownTintRoutine = StartCoroutine(ClownTintRoutine());
+            // clown-hurt 145: 광대 잔고가 줄면 얼굴에 검은 그늘 — 마지막 한 방(잔고 0)은 승리 연출(137)이 맡으므로 빼고
+            if (lastGame != null && !lastGame.Clown.IsBankrupt) clownView.Hurt();
         }
 
         Transform[] targets = playerHit ? shakeTargets : clownShakeTargets;

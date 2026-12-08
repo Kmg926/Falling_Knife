@@ -1,0 +1,261 @@
+diff --git Assets/_Project/Scripts/ResultPanel.cs b/Assets/_Project/Scripts/ResultPanel.cs
+index 471aafd..168f52c 100644
+--- Assets/_Project/Scripts/ResultPanel.cs
++++ b/Assets/_Project/Scripts/ResultPanel.cs
+@@ -83,11 +83,24 @@ public class ResultPanel : MonoBehaviour
+     Color defeatColor;                               // 원래 글자색(Scene 값, red3)
+     bool defeatDark;                                 // 뚝 검은 화면이 된 뒤 = 패배 음악 먹먹함 시작
+ 
++    // ── 149(Grilling Q49~Q56): 결과 화면 뒤에 방이 어둡게 남는다 ──
++    [Header("149: 결과 화면 뒤 방")]
++    [SerializeField] float roomDim = 0.6f;           // 방을 덮는 막의 투명도(승리·패배 같음, Q50)
++    [SerializeField] GameObject[] hideOnResult;      // 결과 화면에서 숨길 것: 잔고 전광판·폰·라운드 글자·단말기 등(Q56)
++    [SerializeField] Color defeatGlowDark = new Color32(0x1E, 0x06, 0x06, 255);   // bg1 — 붉은 빛이 가장 약할 때
++    [SerializeField] Color defeatGlowBright = new Color32(0x4E, 0x1A, 0x19, 255); // red0 — 가장 밝을 때
++    [SerializeField] float defeatGlowSeconds = 4f;   // 붉은 빛이 한 번 밝아졌다 어두워지는 시간(숨 쉬듯)
++    Image defeatBackground;    // 패배 화면 바탕 막(GameOverScreen 자체 Image)
++    Color defeatBackgroundColor;   // 처음 색(되돌릴 값)
++    float defeatReveal = -1f;  // -1 = 꺼짐, 0 = 검정 그대로, 1 = 붉은 빛 속 방이 다 드러남
++    CanvasGroup[] hideGroups;  // hideOnResult 중 UI(투명도로 숨김)
++    bool[] hideWasActive;      // hideOnResult 중 월드 그림(끄기 전 켜져 있었나)
++    bool hudHidden;
++
+     float[] lampAlpha;       // 처음 투명도(되돌릴 값)
+     float lampIntensity;     // 처음 조명 세기
+     bool revealed;           // 결과 화면을 보여도 되나(승리는 연출 뒤에 true)
+     bool wasShowing;         // 지난 Refresh 때 결과 화면이 보였나
+-    float backgroundAlpha;   // 143: 어두운 막의 목표 투명도(Scene 값)
+     CanvasGroup[] goneGroups;   // 143: hideWhenGone을 투명하게 만드는 칸(실행 중에만 붙임)
+     Coroutine musicFade;
+     GameObject[] lineObjects;   // 차례로 나타날 것들
+@@ -124,7 +137,20 @@ public class ResultPanel : MonoBehaviour
+         // 146: 글자 칸들(0줄) + 플레이 타임 + 버튼. 144: 패배 화면도 같은 규칙
+         BuildLines(titleLetters, statsText, retryButton, titleButton, out lineObjects, out lineOf);
+         BuildLines(defeatLetters, playTimeText, gameOverRetry, gameOverTitle, out defeatObjects, out defeatLineOf);
+-        backgroundAlpha = background.color.a;
++        if (gameOverRoot != null)
++        {
++            defeatBackground = gameOverRoot.GetComponent<Image>();
++            if (defeatBackground != null) defeatBackgroundColor = defeatBackground.color;
++        }
++        // 149: UI는 CanvasGroup 투명도로(다른 스크립트가 켜고 꺼도 안 보이게), 월드 그림은 물체를 끔
++        hideGroups = new CanvasGroup[hideOnResult.Length];
++        hideWasActive = new bool[hideOnResult.Length];
++        for (int i = 0; i < hideOnResult.Length; i++)
++        {
++            if (hideOnResult[i] == null || !(hideOnResult[i].transform is RectTransform)) continue;
++            hideGroups[i] = hideOnResult[i].GetComponent<CanvasGroup>();
++            if (hideGroups[i] == null) hideGroups[i] = hideOnResult[i].AddComponent<CanvasGroup>();
++        }
+         titleColor = titleLetters[0].color;
+         defeatColor = defeatLetters.Length > 0 ? defeatLetters[0].color : Color.white;
+         goneGroups = new CanvasGroup[hideWhenGone.Length];
+@@ -178,6 +204,7 @@ public class ResultPanel : MonoBehaviour
+     // input-consistency 125 B: 키보드도 일시정지·타이틀 메뉴와 같게 — ↑↓·←→(W/S/A/D)로 고르고 Space·Enter로 결정
+     void Update()
+     {
++        UpdateDefeatGlow();
+         if (game == null || !game.IsGameOver || game.IsTutorial || buttons == null || retrying) return;   // 130: 전환 중엔 키 무시
+         if (!revealed || game.IsEnding) return;   // 137: 연출 중엔 Space가 건너뛰기(GameManager) — 여기서 다시하기로 받지 않음
+         Keyboard kb = Keyboard.current;
+@@ -307,9 +334,10 @@ public class ResultPanel : MonoBehaviour
+         SetLines(0);
+         SetBackgroundAlpha(0f);
+         if (!game.SkipRequested) yield return Slam(titleLetters, slamFlashColor, titleColor);
++        // 149: 단색이 아니라 roomDim(60%)까지만 — 불 켜진 방·빈 의자·코가 뒤에 남음(Q37 뒤집음)
+         for (float t = 0f; t < darkenSeconds && !game.SkipRequested; t += Time.deltaTime)
+         {
+-            SetBackgroundAlpha(backgroundAlpha * t / darkenSeconds);
++            SetBackgroundAlpha(roomDim * t / darkenSeconds);
+             yield return null;
+         }
+         for (int n = 2; n <= LineCount && !game.SkipRequested; n++)
+@@ -322,7 +350,7 @@ public class ResultPanel : MonoBehaviour
+         epilogue.Hide();
+         ClownGone();
+         ResetTitle();
+-        SetBackgroundAlpha(backgroundAlpha);
++        SetBackgroundAlpha(roomDim);
+         SetLines(LineCount);
+         game.EndEnding();
+     }
+@@ -382,6 +410,39 @@ public class ResultPanel : MonoBehaviour
+         foreach (CanvasGroup g in goneGroups) { g.alpha = 0f; g.blocksRaycasts = false; }
+         emptyChair.SetActive(true);
+         clownNose.SetActive(true);
++        HideHud(true);   // 149: 방·의자·테이블만 남김
++    }
++
++    // 149(Q56): 결과 화면에서는 잔고 전광판·폰·라운드 글자·단말기를 숨김. false = 원래대로(월드 그림은 끄기 전 상태로)
++    void HideHud(bool hide)
++    {
++        if (hide == hudHidden) return;
++        hudHidden = hide;
++        for (int i = 0; i < hideOnResult.Length; i++)
++        {
++            if (hideOnResult[i] == null) continue;
++            if (hideGroups[i] != null)
++            {
++                hideGroups[i].alpha = hide ? 0f : 1f;
++                hideGroups[i].blocksRaycasts = !hide;
++            }
++            else if (hide)
++            {
++                hideWasActive[i] = hideOnResult[i].activeSelf;
++                hideOnResult[i].SetActive(false);
++            }
++            else hideOnResult[i].SetActive(hideWasActive[i]);
++        }
++    }
++
++    // 149(Q52~Q54): 패배 최종 화면 — 검은 막이 붉은 빛으로 바뀌며 roomDim까지 걷힘, 그 뒤 붉은 빛이 숨 쉬듯 밝아졌다 어두워짐
++    void UpdateDefeatGlow()
++    {
++        if (defeatBackground == null || defeatReveal < 0f) return;
++        float pulse = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * Time.time / defeatGlowSeconds);   // 0 → 1 → 0
++        Color glow = Color.Lerp(defeatGlowDark, defeatGlowBright, pulse);
++        glow.a = roomDim;
++        defeatBackground.color = Color.Lerp(Color.black, glow, defeatReveal);
+     }
+ 
+     void SetBackgroundAlpha(float a)
+@@ -393,6 +454,7 @@ public class ResultPanel : MonoBehaviour
+ 
+     // ── 138: 패배 연출. 피해 순간의 흔들림·붉은 깜빡임·광대 말풍선은 판정에서 이미 나옴 → 읽을 시간 → 멈춤 → 뚝 ──
+     // 144(라운드 10): 뚝 → 검은 화면 대사 2줄 → "패"·"배" 쾅 → 플레이 타임 → 버튼. 배경은 끝까지 검정(Q46)
++    // 149(Q52): 이제 "패배"가 박힌 뒤 검정이 붉은 빛 속 방으로 걷힘(Q46 뒤집음)
+     IEnumerator DefeatRoutine()
+     {
+         game.BeginEnding();
+@@ -412,6 +474,16 @@ public class ResultPanel : MonoBehaviour
+         epilogue.SetBlack(true);
+         defeatDark = true;
+         if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(true);
++        // 149: 검은 화면 뒤에서 방을 미리 바꿔 둠 — 전등 꺼짐, 광대는 평소 얼굴(숨쉬기·깜빡임), 판 위 물건 숨김(Q53·Q56)
++        if (roomFlicker != null)
++        {
++            roomFlicker.StopAllCoroutines();
++            roomFlicker.enabled = false;
++        }
++        LightsOut();
++        if (clownView != null) clownView.SetFace(null);
++        HideHud(true);
++        defeatReveal = 0f;
+         yield return Wait(blackPause);
+ 
+         // ② 검은 화면 대사 2줄(143과 같은 글 상자·목소리·자동 넘김)
+@@ -424,6 +496,12 @@ public class ResultPanel : MonoBehaviour
+         SetDefeatLines(0);
+         epilogue.Hide();   // 대사 상자·검은 막을 치움 — 뒤의 패배 화면도 검정이라 이어 보임
+         if (!game.SkipRequested) yield return Slam(defeatLetters, defeatFlashColor, defeatColor);
++        // 149(Q52): "패배"가 박힌 뒤 darkenSeconds 동안 붉은 빛 속 방이 천천히 드러남
++        for (float t = 0f; t < darkenSeconds && !game.SkipRequested; t += Time.deltaTime)
++        {
++            defeatReveal = t / darkenSeconds;
++            yield return null;
++        }
+         for (int n = 2; n <= LineCount && !game.SkipRequested; n++)
+         {
+             yield return Wait(lineSeconds);
+@@ -433,6 +511,7 @@ public class ResultPanel : MonoBehaviour
+         // 끝(건너뛰기 포함): 최종 모습으로 — 건너뛰었으면 소리·흔들림 없이
+         epilogue.Hide();
+         ResetTitle();
++        defeatReveal = 1f;   // 149
+         SetDefeatLines(LineCount);
+         game.EndEnding();   // 안에서 화면 갱신
+     }
+@@ -516,6 +595,9 @@ public class ResultPanel : MonoBehaviour
+         if (roomFlicker != null) roomFlicker.enabled = true;
+         revealed = false;
+         defeatDark = false;   // 144
++        HideHud(false);       // 149
++        defeatReveal = -1f;
++        if (defeatBackground != null) defeatBackground.color = defeatBackgroundColor;
+     }
+ 
+     // 초 → "3:12"  (:00 = 두 자리로 채움)
+diff --git a/Assets/_Project/Scripts/DustMotes.cs b/Assets/_Project/Scripts/DustMotes.cs
+new file mode 100644
+index 0000000..f7aa49c
+--- /dev/null
++++ b/Assets/_Project/Scripts/DustMotes.cs
+@@ -0,0 +1,78 @@
++using UnityEngine;
++using UnityEngine.UI;
++
++// result-fx 149(Grilling Q51): 승리 화면 — 전등 빛줄기 안에 금색 먼지가 천천히 떠다님.
++// 이 물체(UI, 결과 화면 안)가 켜져 있는 동안만 움직임. 빛줄기 자리는 월드의 LampBeam 그림에서 화면 좌표로 바꿔 구함
++// (빛줄기는 위가 좁고 아래가 넓은 원뿔 → 위로 갈수록 x 범위를 좁힘).
++public class DustMotes : MonoBehaviour
++{
++    [SerializeField] SpriteRenderer beam;          // LampBeam
++    [SerializeField] int count = 14;
++    [SerializeField] Color[] colors = { new Color32(0xD9, 0xB4, 0x5A, 255), new Color32(0xB8, 0x90, 0x2C, 255), new Color32(0xF2, 0xDE, 0x9A, 255) };   // gold2·gold1·gold3
++    [SerializeField] float riseSpeed = 2f;         // 위로 떠오르는 속도(캔버스 칸/초)
++    [SerializeField] float swayWidth = 3f;         // 좌우로 흔들리는 폭
++    [SerializeField] float topWidth = 0.3f;        // 빛줄기 맨 위 폭(맨 아래 = 1)
++
++    RectTransform area;      // 이 물체(먼지를 그리는 판)
++    Rect beamRect;           // 빛줄기가 화면에서 차지하는 칸(이 물체 기준 좌표)
++    RectTransform[] motes;
++    Image[] images;
++    Vector2[] seed;          // 먼지마다: x = 빛줄기 안 가로 자리(-1~1), y = 흔들림·반짝임 위상
++    float[] height;          // 0 = 빛줄기 맨 아래, 1 = 맨 위
++
++    void Awake()
++    {
++        area = (RectTransform)transform;
++        motes = new RectTransform[count];
++        images = new Image[count];
++        seed = new Vector2[count];
++        height = new float[count];
++        for (int i = 0; i < count; i++)
++        {
++            var go = new GameObject("Mote" + i, typeof(RectTransform), typeof(Image));
++            go.transform.SetParent(transform, false);
++            motes[i] = (RectTransform)go.transform;
++            motes[i].anchorMin = motes[i].anchorMax = motes[i].pivot = new Vector2(0.5f, 0.5f);
++            motes[i].sizeDelta = Vector2.one;   // 캔버스 1칸 = 도트 하나
++            images[i] = go.GetComponent<Image>();
++            images[i].raycastTarget = false;
++            images[i].color = colors[i % colors.Length];
++            seed[i] = new Vector2(Random.Range(-1f, 1f), Random.Range(0f, 100f));
++            height[i] = Random.value;
++        }
++    }
++
++    void OnEnable() => MeasureBeam();
++
++    // LampBeam 그림의 아래 왼쪽·위 오른쪽 모서리를 화면 → 이 물체 좌표로
++    void MeasureBeam()
++    {
++        Camera cam = Camera.main;
++        if (beam == null || cam == null) return;
++        Canvas canvas = GetComponentInParent<Canvas>();
++        Camera uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
++        Bounds b = beam.bounds;
++        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, cam.WorldToScreenPoint(b.min), uiCam, out Vector2 lo);
++        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, cam.WorldToScreenPoint(b.max), uiCam, out Vector2 hi);
++        beamRect = Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
++    }
++
++    void Update()
++    {
++        if (beamRect.height <= 0f) return;
++        for (int i = 0; i < count; i++)
++        {
++            height[i] += riseSpeed * Time.deltaTime / beamRect.height;
++            if (height[i] > 1f) { height[i] -= 1f; seed[i].x = Random.Range(-1f, 1f); }   // 맨 위로 나가면 아래에서 다시
++            float t = Time.time + seed[i].y;
++            float halfWidth = beamRect.width * 0.5f * Mathf.Lerp(1f, topWidth, height[i]);
++            float x = beamRect.center.x + seed[i].x * halfWidth * 0.8f + Mathf.Sin(t * 0.7f) * swayWidth;
++            float y = Mathf.Lerp(beamRect.yMin, beamRect.yMax, height[i]);
++            motes[i].anchoredPosition = new Vector2(Mathf.Round(x), Mathf.Round(y));   // 도트 칸에 맞춤
++            // 반짝임: 천천히 밝아졌다 흐려짐 + 위·아래 끝에서는 사라짐
++            Color c = images[i].color;
++            c.a = (0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(t * 1.3f))) * Mathf.Sin(height[i] * Mathf.PI);
++            images[i].color = c;
++        }
++    }
++}

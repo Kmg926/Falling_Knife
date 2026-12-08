@@ -44,6 +44,7 @@ public class ClownView : MonoBehaviour
         bool lit = game.Current == game.Clown || game.IsRoundOver;
         animator.SetBool(IsThinking, game.IsClownThinking);
         animator.SetBool(IsLit, lit && !lightsOut);   // result-fx 137: 전등이 꺼졌으면 어둡게
+        isLit = lit && !lightsOut;                    // clown-hurt 145: 그늘 얼굴도 밝은 판 / 어두운 판을 같은 규칙으로
     }
 
     // result-fx 137: 승리 연출에서 전등이 꺼지면 광대도 어둡게(다시하기 때 false로 되돌림). 바로 반영
@@ -104,8 +105,51 @@ public class ClownView : MonoBehaviour
     public void Laugh()
     {
         if (laughFace == null) return;
+        hurtUntil = -1f;   // 145: 그늘 얼굴 중이었으면 웃음이 이김
         if (laughing != null) StopCoroutine(laughing);
         laughing = StartCoroutine(LaughRoutine());
+    }
+
+    // 웃음 동작을 중간에 끊음: 들썩이던 몸을 제자리로
+    void StopLaugh()
+    {
+        if (laughing == null) return;
+        StopCoroutine(laughing);
+        laughing = null;
+        if (homeSet) transform.localPosition = home;
+    }
+
+    // ── clown-hurt 145(Grilling Q1~Q9): 광대 잔고가 줄면 얼굴에 검은 그늘이 hurtSeconds 동안 ──
+    // 조명이 있으면 clown-hurt, 없으면(내 차례) 한 단계 어두운 clown-hurt-dim. 그동안 숨쉬기·눈 덮개는 SetFace가 덮음.
+    [Header("그늘 얼굴 — 광대 잔고가 줄 때 (clown-hurt 145)")]
+    [SerializeField] Sprite hurtFace;             // 얼굴 두 단계 어둡게 + 이마~눈 검은 세로줄
+    [SerializeField] Sprite hurtDimFace;          // 위 그림을 평소 dim과 같은 규칙으로 한 단계 더
+    [SerializeField] float hurtSeconds = 1.2f;
+    float hurtUntil = -1f;                        // 이 시각까지 그늘 얼굴(-1 = 아님)
+    bool isLit;                                   // 마지막 Refresh 때 광대에게 조명이 있었나
+
+    public void Hurt()
+    {
+        if (hurtFace == null) return;
+        StopLaugh();
+        hurtUntil = Time.time + hurtSeconds;      // 그늘 중에 또 맞으면 처음부터 다시 셈(Q6)
+        SetFace(HurtSprite());
+    }
+
+    Sprite HurtSprite() => isLit || hurtDimFace == null ? hurtFace : hurtDimFace;
+    bool IsHurtFace(Sprite s) => s != null && (s == hurtFace || s == hurtDimFace);
+
+    // 매 프레임(Update에서): 시간이 다 되면 평소 얼굴, 그 사이 차례가 바뀌어 조명이 달라지면 밝은 판·어두운 판을 바꿔 끼움
+    void TickHurt()
+    {
+        if (hurtUntil < 0f) return;
+        if (!IsHurtFace(faceOverride)) { hurtUntil = -1f; return; }   // 다른 연출이 얼굴을 가져갔으면 손대지 않음
+        if (Time.time >= hurtUntil)
+        {
+            hurtUntil = -1f;
+            SetFace(null);
+        }
+        else if (faceOverride != HurtSprite()) SetFace(HurtSprite());
     }
 
     System.Collections.IEnumerator LaughRoutine()
@@ -129,6 +173,7 @@ public class ClownView : MonoBehaviour
     // 매 프레임: 깜빡임·힐끗 타이머. Time.deltaTime이라 일시정지(timeScale 0)면 같이 멈춤
     void Update()
     {
+        TickHurt();   // clown-hurt 145
         blinkTimer -= Time.deltaTime;
         if (blinkTimer <= 0f)
         {

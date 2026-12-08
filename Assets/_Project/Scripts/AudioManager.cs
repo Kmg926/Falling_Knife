@@ -11,6 +11,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] AudioClip buzzClip;          // item-phone 65: 아이템을 받아 폰이 울릴 때(진동음 B, 볼륨 절반)
     [SerializeField] AudioClip clownVoiceClip;    // clown-voice 136: 광대 목소리 전용(낮고 거친 "웅", 후보 F). 비어 있으면 클릭음
     [SerializeField] AudioClip[] slamClips;       // result-fx 146: 글자가 박힐 때 "쾅", 글자마다 다른 소리(마지막 칸 = 마지막 글자, 더 찰지게)
+    [SerializeField] AudioClip coinsClip;         // result-fx 150: 승리 금화가 쏟아지는 짤랑
+    [SerializeField] AudioClip crashClip;         // result-fx 150: 패배 시세 선 폭락 "우웅"
 
     [Header("재생기")]
     [SerializeField] AudioSource sfxSource;
@@ -49,6 +51,8 @@ public class AudioManager : MonoBehaviour
     // intro-story 77: 대사 글자 소리 = 같은 클릭음을 작게(scale 0~1, 전체 소리에 곱함)
     public void PlayClick(float scale) { Play(clickClip, scale); }
     public void PlayShuffle() { Play(shuffleClip); }
+    public void PlayCoins() { Play(coinsClip); }   // result-fx 150
+    public void PlayCrash() { Play(crashClip); }   // result-fx 150
     // index번째 글자 소리. 칸이 모자라면 마지막 칸 소리(140 칭호 도장도 마지막 칸을 작게)
     public void PlaySlam(int index, float scale = 1f)
     {

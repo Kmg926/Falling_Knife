@@ -315,7 +315,53 @@ def chalk(rng, variant):
     return normalize(fade_out(x, 20), -1.0 if last else -3.0)             # 마지막 글자가 조금 더 큼
 
 
+# ---------- result-fx 150(Grilling Q62): 승리 금화 짤랑 / 패배 폭락 "우웅" ----------
+def coins(rng, variant):
+    """금화 여러 개가 테이블에 떨어지는 짤랑: 동전 하나 = 엇박 배음(1·2.76·5.4배) 금속 울림, 앞쪽에 몰리고 점점 드물게.
+    동전마다 한 번 작게 다시 튐(0.06~0.12초 뒤). 2.2초."""
+    t = t_axis(2.2)
+    x = np.zeros(len(t))
+    n = 34 if variant == "A" else 22
+    for k in range(n):
+        start = (rng.random() ** 1.8) * 1.8                 # 0에 몰림(쏟아지다 잦아듦)
+        f = rng.uniform(2600, 4600)
+        gain = rng.uniform(0.35, 1.0) * (1.0 - 0.4 * start / 1.8)
+        for bounce, g in ((0.0, 1.0), (rng.uniform(0.06, 0.12), 0.35)):
+            d = t - start - bounce
+            on = d >= 0
+            dd = np.where(on, d, 0)
+            ring = (np.sin(2 * np.pi * f * dd) + 0.5 * np.sin(2 * np.pi * f * 2.76 * dd) + 0.25 * np.sin(2 * np.pi * f * 5.4 * dd))
+            x += ring * np.exp(-dd * 28) * on * gain * g
+    tap = smooth_noise(rng, len(t), 3) * np.exp(-t * 30) * 0.3   # 처음 쏟아지는 순간의 잔 부딪힘
+    return normalize(fade_out(x + tap, 40), -3.0)
+
+
+def crash(rng, variant):
+    """폭락 "우웅": 180→38Hz로 미끄러지는 낮은 음(배음 조금, 조금 어긋난 두 줄) + 먹먹한 바람 잡음 + 아주 낮은 바닥. 1.8초."""
+    t = t_axis(1.8)
+    f = 38 + 142 * np.exp(-t * 2.2)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    ph2 = 2 * np.pi * np.cumsum(f * 1.012) / SR
+    tone = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph) + 0.7 * np.sin(ph2))
+    env = np.minimum(t / 0.04, 1) * np.exp(-t * 1.4)
+    wind = smooth_noise(rng, len(t), 80) * np.exp(-t * 1.8) * 0.5
+    sub = np.sin(2 * np.pi * 26 * t) * np.exp(-t * 2.5) * 0.4
+    return normalize(fade_out(tone * env + wind + sub, 60), -2.0)
+
+
 def main():
+    # result-fx 150: "fx <출력 폴더>"면 금화 짤랑·폭락 후보만
+    if len(sys.argv) > 1 and sys.argv[1] == "fx":
+        out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(".scratch", "result-fx", "sound")
+        os.makedirs(out, exist_ok=True)
+        rng = np.random.default_rng(SEED)
+        for name, make in (("coins", coins), ("crash", crash)):
+            for v in "AB":
+                x = make(rng, v)
+                write_wav(os.path.join(out, f"{name}-{v}.wav"), x)
+                length, lead, peak = measure(x)
+                print(f"{name}-{v}.wav {length:.2f}s lead {lead * 1000:.1f}ms peak {peak:.1f}dBFS")
+        return
     # item-phone 62: "buzz <출력 폴더>"면 진동음 후보만(기존 4종 후보 파일은 건드리지 않음)
     # clown-voice 136: "voice <출력 폴더>"면 광대 목소리 후보만 / result-fx 146: "slam"이면 쾅 후보만
     only = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("buzz", "voice", "slam", "chalk") else None

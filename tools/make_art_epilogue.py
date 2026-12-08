@@ -428,10 +428,78 @@ def make_laugh2(pal):
     return check32(files, pal)
 
 
+# ---------- clown-hurt 145: 조명 없는(내 차례) 판 ----------
+# 게임 중 광대 잔고가 줄 때 쓰는 clown-hurt(그늘 B)를 평소 dim 광대와 같은 규칙(dim_of, 1칸)으로 한 단계 어둡게
+def make_hurt_dim(pal):
+    OUT.mkdir(parents=True, exist_ok=True)
+    names = list(pal)
+    dim = C.dim_of(clown_black(names, "B"), names, steps=1)
+    p = OUT / "clown-hurt-dim.png"
+    write_png(p, to_canvas(dim, pal).rgba())
+    print("팔레트 검사 (32색):")
+    return check32([p], pal)
+
+
+# ---------- 149: 결과 화면 뒤 방을 남길 때 쓰는 비네트·글자 띠 ----------
+# 색은 bg00 한 가지, 투명도만 4단계(0·¼·½·¾)로 나누고 4x4 바이어 점으로 섞어 도트 느낌을 낸다
+BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+ALPHA_STEPS = [0, 64, 128, 192]
+
+
+def dither_alpha(a):
+    """0~1 투명도 → 4단계(바이어 점 섞기). a 의 1.0 = 192(¾)."""
+    h, w = a.shape
+    level = np.clip(a, 0, 1) * (len(ALPHA_STEPS) - 1)
+    lo = np.floor(level).astype(int)
+    frac = level - lo
+    th = np.tile(BAYER4, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    idx = np.clip(lo + (frac > th), 0, len(ALPHA_STEPS) - 1)
+    return np.array(ALPHA_STEPS, np.uint8)[idx]
+
+
+def solid_rgba(pal, alpha):
+    h, w = alpha.shape
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = pal["bg00"]
+    out[..., 3] = alpha
+    return out
+
+
+def make_result_bg(pal):
+    OUT.mkdir(parents=True, exist_ok=True)
+    # ① 비네트 320x180: 가운데 타원 안은 투명, 바깥으로 갈수록 ¾까지 어두워짐
+    h, w = 180, 320
+    y, x = np.mgrid[0:h, 0:w]
+    d = np.sqrt(((x + 0.5 - w / 2) / (w / 2)) ** 2 + ((y + 0.5 - h / 2) / (h / 2)) ** 2)
+    vig = dither_alpha((d - 0.62) / (1.25 - 0.62))
+    p1 = OUT / "result-vignette.png"
+    write_png(p1, solid_rgba(pal, vig))
+    # ② 글자 띠 224x120: 글자·버튼 뒤 옅은 검은 판, 가장자리 16칸이 부드럽게 사라짐, 가운데 ½
+    bh, bw, edge = 120, 224, 16.0
+    y, x = np.mgrid[0:bh, 0:bw]
+    ex = np.minimum(x + 0.5, bw - x - 0.5) / edge
+    ey = np.minimum(y + 0.5, bh - y - 0.5) / edge
+    band = dither_alpha(np.clip(np.minimum(ex, ey), 0, 1) * (2 / 3))
+    p2 = OUT / "result-band.png"
+    write_png(p2, solid_rgba(pal, band))
+    # 비교 그림: 밝은 회색 위에 올려 x3
+    for p, a in ((p1, vig), (p2, band)):
+        base = np.full(a.shape + (3,), 160.0)
+        k = a[..., None] / 255.0
+        img = (base * (1 - k) + pal["bg00"] * k).astype(np.uint8)
+        write_png(OUT / (p.stem + "-preview-x3.png"), img.repeat(3, 0).repeat(3, 1))
+    print("팔레트 검사 (32색):")
+    return check32([p1, p2], pal)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "resultbg":
+        sys.exit(0 if make_result_bg(load_pal()) else 1)
     if cmd == "draft":
         sys.exit(0 if make_draft(load_pal()) else 1)
+    if cmd == "hurtdim":
+        sys.exit(0 if make_hurt_dim(load_pal()) else 1)
     if cmd == "laugh2":
         sys.exit(0 if make_laugh2(load_pal()) else 1)
     print(__doc__)

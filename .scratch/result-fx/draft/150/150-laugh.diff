@@ -1,0 +1,48 @@
+diff --git Assets/_Project/Scripts/ResultPanel.cs b/Assets/_Project/Scripts/ResultPanel.cs
+index 6a147df..a48d8b0 100644
+--- Assets/_Project/Scripts/ResultPanel.cs
++++ b/Assets/_Project/Scripts/ResultPanel.cs
+@@ -90,6 +90,8 @@ public class ResultPanel : MonoBehaviour
+     [SerializeField] Color defeatGlowDark = new Color32(0x1E, 0x06, 0x06, 255);   // bg1 — 붉은 빛이 가장 약할 때
+     [SerializeField] Color defeatGlowBright = new Color32(0x4E, 0x1A, 0x19, 255); // red0 — 가장 밝을 때
+     [SerializeField] float defeatGlowSeconds = 4f;   // 붉은 빛이 한 번 밝아졌다 어두워지는 시간(숨 쉬듯)
++    [SerializeField] float defeatLaughEvery = 0.4f;  // 150 뒤: 패배 화면 웃음 들썩임 간격. ClownView bobSeconds(0.4)와 같게 = 쉬지 않고 계속 위아래(사용자 "계속 위아래로")
++    float nextDefeatLaugh;
+ 
+     // ── 150(Grilling Q57~Q62): 더 화려하게 — 박힘 번쩍, 금화·캔들 비, 시세 선 폭락 ──
+     [Header("150: 번쩍·쏟아짐·폭락")]
+@@ -213,6 +215,7 @@ public class ResultPanel : MonoBehaviour
+     void Update()
+     {
+         UpdateDefeatGlow();
++        UpdateDefeatLaugh();
+         if (game == null || !game.IsGameOver || game.IsTutorial || buttons == null || retrying) return;   // 130: 전환 중엔 키 무시
+         if (!revealed || game.IsEnding) return;   // 137: 연출 중엔 Space가 건너뛰기(GameManager) — 여기서 다시하기로 받지 않음
+         Keyboard kb = Keyboard.current;
+@@ -451,6 +454,16 @@ public class ResultPanel : MonoBehaviour
+         }
+     }
+ 
++    // 150 뒤(사용자 "패배했을 때 광대가 계속 웃게"): 붉은 빛 속 방이 드러나기 시작한 뒤부터 defeatLaughEvery마다 웃음 동작.
++    // Laugh()는 웃는 얼굴 + 위아래 두 번 들썩임이고, 판이 끝난 뒤엔 얼굴을 평소로 돌리지 않으므로 계속 웃는 얼굴로 남음
++    void UpdateDefeatLaugh()
++    {
++        if (defeatReveal <= 0f || clownView == null) return;
++        if (Time.time < nextDefeatLaugh) return;
++        clownView.Laugh();
++        nextDefeatLaugh = Time.time + defeatLaughEvery;
++    }
++
+     // 149(Q52~Q54): 패배 최종 화면 — 검은 막이 붉은 빛으로 바뀌며 roomDim까지 걷힘, 그 뒤 붉은 빛이 숨 쉬듯 밝아졌다 어두워짐
+     void UpdateDefeatGlow()
+     {
+@@ -497,7 +510,8 @@ public class ResultPanel : MonoBehaviour
+             roomFlicker.enabled = false;
+         }
+         LightsOut();
+-        if (clownView != null) clownView.SetFace(null);
++        // 150 뒤(사용자 "패배했을 때 광대가 계속 웃게"): 평소 얼굴로 돌리지 않고 웃는 얼굴 그대로(Q55 뒤집음). 들썩임은 Update
++        if (clownView != null && laughFace != null) clownView.SetFace(laughFace);
+         HideHud(true);
+         defeatReveal = 0f;
+         yield return Wait(blackPause);
