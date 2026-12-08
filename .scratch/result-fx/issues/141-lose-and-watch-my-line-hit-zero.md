@@ -4,7 +4,7 @@
 
 **Blocked by:** 140
 
-**Status:** ready-for-agent
+**Status:** wontfix (3판에서 철회, 2026-12-08)
 
 - [ ] GAME OVER 아래 작은 차트(내 선 0으로) + 도장, 패배 전체 5초 이내 (C10)
 - [ ] GAME OVER 글·플레이 타임·버튼·글리치 전과 같음
@@ -20,3 +20,4 @@ Spec: `../spec.md` (2판) · Grilling: `../grilling.md` (Q16·Q17·Q20)
 3. 다시하기
 
 ## Comments
+- 2026-12-08 철회: 139(잔고 차트) 사용자 반려 뒤 3판 기획(Grilling Q25)에서 차트를 쓰지 않기로 함. 패배 쪽은 144(검은 화면 광대 대사)가 대신함

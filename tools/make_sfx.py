@@ -9,6 +9,8 @@
     예) python tools/make_sfx.py .scratch/art-sound/candidates
     python tools/make_sfx.py buzz <출력 폴더>   # item-phone 62: 진동음 후보 A·B·C만
     python tools/make_sfx.py voice <출력 폴더>  # clown-voice 136: 광대 목소리 후보 A·B·C만
+    python tools/make_sfx.py slam <출력 폴더>   # result-fx 146: "생존" 쾅 후보 A·B·C만(1차, 사용자가 칠판 소리로 바꿈)
+    python tools/make_sfx.py chalk <출력 폴더>  # result-fx 146 2차: 칠판 때리는 소리 A·B·C × 첫 글자(1)·마지막 글자(2)
 """
 import os
 import sys
@@ -223,10 +225,100 @@ SOUNDS = [
 ]
 
 
+# ---------- 쾅 (0.8~1.4초): result-fx 146 "생존"이 박힐 때·140 칭호 도장(작게) ----------
+def slam(rng, variant):
+    # result-fx 146 3차(사용자 "slam 방향이 더 나음", "글자마다 다른 소리, 마지막이 더 찰지게"):
+    # "A1"/"A2"처럼 글자 순서가 붙으면 slam_letter로. 1 = 첫 글자(조금 높고 짧고 작게), 2 = 마지막 글자(찰진 타격 + 더 큼)
+    if len(variant) == 2:
+        return slam_letter(rng, variant)
+    if variant == "A":   # 묵직한 "쿵": 62→32Hz로 떨어지는 저음 + 아주 낮은 바닥 + 짧은 타격 잡음, 1초에 걸쳐 사라짐
+        t = t_axis(1.0)
+        f = 32 + 30 * np.exp(-t * 10)
+        body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 4.5)
+        sub = np.sin(2 * np.pi * 24 * t) * np.exp(-t * 5) * 0.5
+        hit = smooth_noise(rng, len(t), 6) * np.exp(-t * 90) * 0.9
+        x = body + sub + hit
+    elif variant == "B":  # 철문 "쾅": A의 저음 + 쇳소리 울림(220·347Hz, 빨리 사라짐) + 방 잔향(먹먹한 잡음 꼬리)
+        t = t_axis(1.1)
+        f = 36 + 40 * np.exp(-t * 14)
+        body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 5)
+        metal = (np.sin(2 * np.pi * 220 * t) + 0.6 * np.sin(2 * np.pi * 347 * t)) * np.exp(-t * 11) * 0.28
+        hit = smooth_noise(rng, len(t), 4) * np.exp(-t * 110) * 0.9
+        room = smooth_noise(rng, len(t), 60) * np.exp(-t * 3.5) * 0.18
+        x = body + metal + hit + room
+    else:                 # C: 두 번 겹친 "쾅-쿵"(0.05초 간격) + 긴 낮은 잔향 — 더 크고 영화 같음
+        t = t_axis(1.4)
+        def boom(delay, gain):
+            d = np.clip(t - delay, 0, None)
+            on = (t >= delay).astype(float)
+            f = 30 + 45 * np.exp(-d * 12)
+            ph = 2 * np.pi * np.cumsum(f * on) / SR
+            return np.sin(ph) * np.exp(-d * 3.2) * on * gain
+        hit = smooth_noise(rng, len(t), 5) * np.exp(-t * 100) * 0.8
+        tail = smooth_noise(rng, len(t), 90) * np.exp(-t * 2.6) * 0.15
+        x = boom(0.0, 1.0) + boom(0.05, 0.7) + hit + tail
+    return normalize(fade_out(x, 30), -1.0)
+
+
+
+def slam_letter(rng, variant):
+    kind, last = variant[0], variant[1] == "2"
+    x = slam(rng, kind)
+    if not last:
+        # 첫 글자: 1.15배 빨리 재생 = 조금 높고 짧음, -4dB
+        idx = np.arange(0, len(x) - 1, 1.15)
+        x = np.interp(idx, np.arange(len(x)), x)
+        return normalize(fade_out(x, 30), -4.0)
+    # 마지막 글자: 맨 앞에 짧고 밝은 "딱"(넓은 잡음, 8ms) + 아주 낮은 바닥 하나 더 = 더 찰지고 묵직, -0.5dB
+    t = np.arange(len(x)) / SR
+    crack = rng.standard_normal(len(t)) * np.exp(-t * 400) * 0.7
+    floor = np.sin(2 * np.pi * 20 * t) * np.exp(-t * 4) * 0.35
+    return normalize(fade_out(x + crack + floor, 30), -0.5)
+
+# ---------- 칠판 때리는 "탁/쾅" (result-fx 146 2차, 사용자 "칠판 때리는 소리처럼, 글자마다 다른 소리, 마지막이 더 찰지게") ----------
+# 칠판(넓은 판)을 손바닥·책으로 내려칠 때: 아주 짧은 넓은 잡음(맞닿는 "탁") + 판의 낮은 울림 몇 개(빨리 사라짐)
+# + 틀이 덜컹이는 높은 울림 + 짧은 방 잔향. variant = "A1"처럼 후보 글자 + 글자 순서(1 = 첫 글자, 2 = 마지막 글자 = 더 찰지게)
+def board(rng, t, modes, decay):
+    """판 울림: (주파수, 세기) 목록을 감쇠 decay로."""
+    x = np.zeros_like(t)
+    for f, g in modes:
+        x += np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * g
+    return x * np.exp(-t * decay)
+
+
+def chalk(rng, variant):
+    kind, n = variant[0], variant[1]
+    last = n == "2"
+    if kind == "A":       # 손바닥으로 칠판 "탁": 잡음이 주인공, 판 울림 가볍게
+        t = t_axis(0.45 if last else 0.35)
+        crack = smooth_noise(rng, len(t), 2 if last else 3) * np.exp(-t * (140 if last else 170)) * (1.0 if last else 0.8)
+        x = crack + board(rng, t, [(140, 0.5), (310, 0.35), (520, 0.2)], 22 if last else 28) * (1.2 if last else 0.8)
+        if last:
+            x += np.sin(2 * np.pi * (55 + 40 * np.exp(-t * 25)) * t) * np.exp(-t * 14) * 0.6   # 마지막: 낮은 "툭"을 받쳐 찰지게
+    elif kind == "B":     # 책·지우개로 칠판 "쾅": 판 울림이 크고 틀이 덜컹
+        t = t_axis(0.55 if last else 0.45)
+        crack = smooth_noise(rng, len(t), 4) * np.exp(-t * 120) * 0.7
+        body = board(rng, t, [(118, 0.7), (262, 0.45), (433, 0.25)], 14 if last else 18) * (1.3 if last else 1.0)
+        rattle = board(rng, t, [(910, 0.12), (1370, 0.08)], 40) * (np.sin(2 * np.pi * 31 * t) > 0)   # 틀이 덜컹(끊기는 높은 울림)
+        x = crack + body + rattle
+        if last:
+            x += np.sin(2 * np.pi * (48 + 50 * np.exp(-t * 20)) * t) * np.exp(-t * 10) * 0.8
+    else:                 # C: A의 "탁" + 앞서 만든 쾅의 낮은 쿵을 섞음(가장 무거움)
+        t = t_axis(0.7 if last else 0.55)
+        crack = smooth_noise(rng, len(t), 2) * np.exp(-t * 150) * 0.9
+        body = board(rng, t, [(130, 0.5), (290, 0.3)], 20)
+        f = 34 + 36 * np.exp(-t * 14)
+        boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * (6 if last else 9)) * (1.1 if last else 0.6)
+        x = crack + body + boom
+    room = smooth_noise(rng, len(t), 50) * np.exp(-t * 9) * 0.08          # 교실 같은 짧은 잔향
+    x = x + room
+    return normalize(fade_out(x, 20), -1.0 if last else -3.0)             # 마지막 글자가 조금 더 큼
+
+
 def main():
     # item-phone 62: "buzz <출력 폴더>"면 진동음 후보만(기존 4종 후보 파일은 건드리지 않음)
-    # clown-voice 136: "voice <출력 폴더>"면 광대 목소리 후보만
-    only = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("buzz", "voice") else None
+    # clown-voice 136: "voice <출력 폴더>"면 광대 목소리 후보만 / result-fx 146: "slam"이면 쾅 후보만
+    only = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("buzz", "voice", "slam", "chalk") else None
     args = sys.argv[2:] if only else sys.argv[1:]
     out = args[0] if args else os.path.join(".scratch", "art-sound", "candidates")
     os.makedirs(out, exist_ok=True)
@@ -236,10 +328,16 @@ def main():
         sounds = [("buzz", buzz, (0.45, 0.6))]
     elif only == "voice":
         sounds = [("voice", voice, (0.05, 0.1))]
+    elif only == "slam":
+        sounds = [("slam", slam, (0.7, 1.4))]
+    elif only == "chalk":
+        sounds = [("chalk", chalk, (0.3, 0.75))]
     else:
         sounds = SOUNDS
     for name, make, (lo, hi) in sounds:
-        for v in ("ABCDEF" if name == "voice" else "ABC"):
+        variants = {"voice": "ABCDEF", "chalk": ["A1", "A2", "B1", "B2", "C1", "C2"],
+                    "slam": ["A1", "A2", "B1", "B2", "C1", "C2"]}.get(name, "ABC")
+        for v in variants:
             x = make(rng, v)
             path = os.path.join(out, f"{name}-{v}.wav")
             write_wav(path, x)

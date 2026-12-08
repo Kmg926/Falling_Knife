@@ -1393,6 +1393,7 @@ public class GameManager : MonoBehaviour
             LastResult = $"매수 → 하락! {Current.Name} -{damage}";
             // clown-tell 81: 맞은 사람이 광대면 "…칫.", 나면 광대가 "하하."(Q8: 내 차례엔 피해 때만)
             ClownSay(Current == Clown ? ClownLine.Hurt : ClownLine.Laugh);
+            if (Current == Player) ui.ClownLaugh();   // result-fx 147: "하하."와 함께 웃는 얼굴 + 두 번 들썩임
             PassTurn();
         }
     }

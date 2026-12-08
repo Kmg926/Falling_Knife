@@ -1,0 +1,416 @@
+diff --git a/Assets/_Project/Scripts/AudioManager.cs b/Assets/_Project/Scripts/AudioManager.cs
+index 1ac6cf1..7a26e7d 100644
+--- a/Assets/_Project/Scripts/AudioManager.cs
++++ b/Assets/_Project/Scripts/AudioManager.cs
+@@ -10,6 +10,8 @@ public class AudioManager : MonoBehaviour
+     [SerializeField] AudioClip shuffleClip;
+     [SerializeField] AudioClip buzzClip;          // item-phone 65: 아이템을 받아 폰이 울릴 때(진동음 B, 볼륨 절반)
+     [SerializeField] AudioClip clownVoiceClip;    // clown-voice 136: 광대 목소리 전용(낮고 거친 "웅", 후보 F). 비어 있으면 클릭음
++    [SerializeField] AudioClip chartTickClip;     // result-fx 139: 결과 화면 차트가 그려질 때 점마다 짧은 "틱"
++    [SerializeField, Range(0f, 1f)] float chartTickVolume = 0.5f;
+ 
+     [Header("재생기")]
+     [SerializeField] AudioSource sfxSource;
+@@ -48,6 +50,7 @@ public class AudioManager : MonoBehaviour
+     // intro-story 77: 대사 글자 소리 = 같은 클릭음을 작게(scale 0~1, 전체 소리에 곱함)
+     public void PlayClick(float scale) { Play(clickClip, scale); }
+     public void PlayShuffle() { Play(shuffleClip); }
++    public void PlayChartTick() { Play(chartTickClip, chartTickVolume); }   // 139
+ 
+     // intro-story 92: 광대 목소리 = 클릭음을 낮은 높낮이로(pitch 1 = 원래, 0.75 = 더 낮고 느림).
+     // 전용 재생기가 없으면 전과 같은 클릭음으로 대신
+diff --git a/Assets/_Project/Scripts/GameManager.cs b/Assets/_Project/Scripts/GameManager.cs
+index 87b5a4e..9cac04f 100644
+--- a/Assets/_Project/Scripts/GameManager.cs
++++ b/Assets/_Project/Scripts/GameManager.cs
+@@ -235,6 +235,22 @@ public class GameManager : MonoBehaviour
+     public int MaxLeverage { get; private set; }
+     public int ItemUses { get; private set; }          // 플레이어가 실제로 쓴 아이템 수
+ 
++    // ── result-fx 139: 잔고 기록(결과 화면 차트 다시보기). x = 내 잔고, y = 광대 잔고.
++    //    라운드 시작 때 한 점 + 누구 잔고든 바뀔 때마다 한 점. 판정에는 쓰지 않는다. ──
++    readonly List<Vector2Int> balanceHistory = new List<Vector2Int>();
++    readonly List<int> roundStarts = new List<int>();   // 각 라운드 첫 점이 몇 번째 점인가
++    public IReadOnlyList<Vector2Int> BalanceHistory => balanceHistory;
++    public IReadOnlyList<int> RoundStarts => roundStarts;
++
++    void RecordBalances()
++    {
++        Vector2Int point = new Vector2Int(Player.Balance, Clown.Balance);
++        bool roundFirst = roundStarts.Count > 0 && roundStarts[roundStarts.Count - 1] == balanceHistory.Count;
++        int last = balanceHistory.Count - 1;
++        if (!roundFirst && last >= 0 && balanceHistory[last] == point) return;   // 바뀐 게 없으면(잔고 −0 등) 점을 안 찍음
++        balanceHistory.Add(point);
++    }
++
+     // ── item-phone 64: 광대 아이템 사용 신호(광대 폰이 그 칸을 반짝이는 데 씀). 판정에는 쓰지 않는다. ──
+     public int ClownItemUseCount { get; private set; }  // 광대가 아이템을 쓸 때마다 +1 → 화면은 "바뀌었나"만 본다
+     public int ClownLastUsedSlot { get; private set; }  // 방금 쓴 아이템이 쓰기 직전 몇 번째 칸이었나(0~3)
+@@ -382,6 +398,8 @@ public class GameManager : MonoBehaviour
+         MaxLeverage = 0;
+         ItemUses = 0;
+         LastDamage = "";
++        balanceHistory.Clear();   // 139: 새 판 = 새 차트
++        roundStarts.Clear();
+         gameStartTime = Time.time;
+         gameEndTime = -1f;
+         StartRound();
+@@ -399,6 +417,11 @@ public class GameManager : MonoBehaviour
+         int capacity = IsBigItemRound ? bigRoundCapacity : Participant.MaxItems;
+         Player = new Participant("나", balance, capacity);
+         Clown = new Participant("광대", balance, capacity);
++        // 139: 이번 라운드 첫 점 + 이후 잔고가 바뀔 때마다 기록
++        roundStarts.Add(balanceHistory.Count);
++        RecordBalances();
++        Player.BalanceChanged += RecordBalances;
++        Clown.BalanceChanged += RecordBalances;
+         Leverage = new LeverageCounter();
+         Current = Player;
+         Selected = PlayerAction.Buy;
+diff --git a/Assets/_Project/Scripts/Participant.cs b/Assets/_Project/Scripts/Participant.cs
+index 40bd61e..d9c8822 100644
+--- a/Assets/_Project/Scripts/Participant.cs
++++ b/Assets/_Project/Scripts/Participant.cs
+@@ -13,6 +13,8 @@ public class Participant
+     // 라운드 시작 잔고. 복권으로 회복할 때 이 값을 넘지 않는다.
+     public int StartingBalance { get; }
+     public bool IsBankrupt => Balance == 0;
++    // result-fx 139: 잔고가 바뀔 때마다 알림(GameManager가 차트 기록에 씀). 판정은 여기서 하지 않음
++    public event System.Action BalanceChanged;
+ 
+     // 아이템 슬롯 (0번 = 1번 키). 밖에서는 읽기만 한다.
+     readonly List<ItemType> items = new List<ItemType>();
+@@ -57,6 +59,7 @@ public class Participant
+     {
+         Balance -= amount;
+         if (Balance < 0) Balance = 0;
++        BalanceChanged?.Invoke();   // 139: ?. = 듣는 쪽이 없으면 아무 일도 안 함
+     }
+ 
+     // 잔고 회복. 이미 시작 잔고면 회복하지 못한다(false).
+@@ -65,6 +68,7 @@ public class Participant
+         if (Balance >= StartingBalance) return false;
+         Balance += amount;
+         if (Balance > StartingBalance) Balance = StartingBalance;
++        BalanceChanged?.Invoke();   // 139
+         return true;
+     }
+ 
+diff --git a/Assets/_Project/Scripts/ResultPanel.cs b/Assets/_Project/Scripts/ResultPanel.cs
+index e12700e..1491660 100644
+--- a/Assets/_Project/Scripts/ResultPanel.cs
++++ b/Assets/_Project/Scripts/ResultPanel.cs
+@@ -67,6 +67,10 @@ public class ResultPanel : MonoBehaviour
+     [SerializeField] float defeatHold = 2f;          // 피해 순간 뒤 광대 말풍선("하하." 등)이 떠 있는 시간
+     [SerializeField] float freezeSeconds = 0.3f;     // 화면 전체가 멈춘 듯(timeScale 0) 있는 시간
+ 
++    [Header("result-fx 139: 승리 화면 = 생존 → 이번 판 잔고 차트가 그려짐 → 결정타 → 기록 한 줄 → 버튼")]
++    [SerializeField] ResultChartView chart;
++    [SerializeField] float chartSeconds = 1.5f;      // 차트가 왼쪽부터 다 그려지는 시간
++
+     float[] lampAlpha;       // 처음 투명도(되돌릴 값)
+     float lampIntensity;     // 처음 조명 세기
+     bool revealed;           // 결과 화면을 보여도 되나(승리는 연출 뒤에 true)
+@@ -101,10 +105,11 @@ public class ResultPanel : MonoBehaviour
+         lampAlpha = new float[lampLights.Length];
+         for (int i = 0; i < lampLights.Length; i++) lampAlpha[i] = lampLights[i] != null ? lampLights[i].color.a : 1f;
+         lampIntensity = lampLight != null ? lampLight.intensity : 1f;
+-        // 137: 0 생존 / 1 이유 / 2 결정타(이름표+내용) / 3 기록 / 4 버튼
+-        lineObjects = new[] { titleText.gameObject, reasonText.gameObject, causeLabel.gameObject, causeText.gameObject,
++        // 137 → 139: 0 생존 / 1 차트 / 2 결정타(이름표+내용) / 3 기록 한 줄 / 4 버튼. "이유" 줄은 차트가 대신 말하므로 뺌
++        lineObjects = new[] { titleText.gameObject, chart.gameObject, causeLabel.gameObject, causeText.gameObject,
+                               statsText.gameObject, retryButton.gameObject, titleButton.gameObject };
+         lineOf = new[] { 0, 1, 2, 2, 3, 4, 4 };
++        reasonText.gameObject.SetActive(false);
+     }
+ 
+     // ── polish-fx 130(사용자 "다시하기 했을 때도 화면전환 자연스럽게"): 게임 시작과 같은 흐름 ──
+@@ -248,8 +253,8 @@ public class ResultPanel : MonoBehaviour
+         string reach = survived
+             ? $"클리어 {game.RoundCount}/{game.RoundCount}"
+             : $"도달 라운드 {game.RoundNumber}/{game.RoundCount}";
+-        statsText.text = $"{reach}   최대 레버리지 {game.MaxLeverage}\n" +
+-                         $"아이템 사용 {game.ItemUses}회   시간 {Clock(game.PlaySeconds)}";
++        // 139: 기록은 한 줄로(차트가 주인공)
++        statsText.text = $"{reach}  ·  최대 레버리지 {game.MaxLeverage}  ·  아이템 {game.ItemUses}회  ·  {Clock(game.PlaySeconds)}";
+     }
+ 
+     // ── 137: 승리 연출. 각 단계는 건너뛰기(SkipRequested)를 보면 바로 끝나고, 마지막에 최종 모습으로 맞춘다 ──
+@@ -281,19 +286,22 @@ public class ResultPanel : MonoBehaviour
+         // ③ 생존 화면을 켜고(글·버튼은 숨김) 밝게
+         revealed = true;
+         Refresh(game);
++        chart.Begin(game.BalanceHistory, game.RoundStarts);   // 139: 빈 차트(진행도 0)에서 시작
+         SetLines(0);
+         yield return FadeCover(1f, 0f, brightenSeconds);
+ 
+-        // ④ 한 줄씩
++        // ④ 한 줄씩. 139: 차트 줄(2번째)은 다 그려질 때까지 기다림
+         for (int n = 1; n <= LineCount && !game.SkipRequested; n++)
+         {
+             SetLines(n);
+-            yield return Wait(lineSeconds);
++            if (n == 2) yield return DrawChart();
++            else yield return Wait(lineSeconds);
+         }
+ 
+         // 끝(건너뛰기 포함): 최종 모습으로
+         LightsOut();
+         HideCover();
++        chart.SetProgress(1f, false);   // 139: 건너뛰었으면 소리 없이 끝까지
+         SetLines(LineCount);
+         game.EndEnding();
+     }
+@@ -324,6 +332,17 @@ public class ResultPanel : MonoBehaviour
+         for (float t = 0f; t < seconds && !game.SkipRequested; t += Time.unscaledDeltaTime) yield return null;
+     }
+ 
++    // 139: 차트를 chartSeconds 동안 왼쪽부터 그림(점을 지날 때마다 틱). 건너뛰기면 바로 끝
++    IEnumerator DrawChart()
++    {
++        for (float t = 0f; t < chartSeconds && !game.SkipRequested; t += Time.deltaTime)
++        {
++            chart.SetProgress(t / chartSeconds, true);
++            yield return null;
++        }
++        chart.SetProgress(1f, !game.SkipRequested);
++    }
++
+     // 검은 판 투명도 from → to. 건너뛰기면 바로 to
+     IEnumerator FadeCover(float from, float to, float seconds)
+     {
+diff --git a/tools/make_sfx.py b/tools/make_sfx.py
+index affa010..42f61a5 100644
+--- a/tools/make_sfx.py
++++ b/tools/make_sfx.py
+@@ -9,6 +9,7 @@
+     예) python tools/make_sfx.py .scratch/art-sound/candidates
+     python tools/make_sfx.py buzz <출력 폴더>   # item-phone 62: 진동음 후보 A·B·C만
+     python tools/make_sfx.py voice <출력 폴더>  # clown-voice 136: 광대 목소리 후보 A·B·C만
++    python tools/make_sfx.py charttick <출력 폴더>  # result-fx 139: 결과 화면 차트 틱 후보 A·B·C만
+ """
+ import os
+ import sys
+@@ -215,6 +216,21 @@ def voice(rng, variant):
+     return normalize(fade_out(x, 6 if variant in "DEF" else 8), -12.0)
+ 
+ 
++# ---------- 차트 틱 (0.02~0.04초): result-fx 139, 결과 화면 차트가 그려질 때 점마다 ----------
++def charttick(rng, variant):
++    if variant == "A":   # 단말기 "삑"(짧은 사각파 느낌, 높은 음)
++        t = t_axis(0.03)
++        x = np.sign(np.sin(2 * np.pi * 1760 * t)) * 0.6 * np.exp(-t * 120)
++        x = np.convolve(x, np.ones(6) / 6, mode="same")   # 각진 소리를 조금 둥글게
++    elif variant == "B":  # 부드러운 "핍"(사인파)
++        t = t_axis(0.035)
++        x = np.sin(2 * np.pi * 1320 * t) * np.exp(-t * 110)
++    else:                 # C: 계전기 "딸깍"(잡음 + 짧은 울림)
++        t = t_axis(0.025)
++        x = rng.standard_normal(len(t)) * np.exp(-t * 600) * 0.6 + np.sin(2 * np.pi * 900 * t) * np.exp(-t * 200) * 0.5
++    return normalize(fade_out(x, 3), -12.0)
++
++
+ SOUNDS = [
+     ("impact", impact, (0.3, 0.4)),
+     ("tick", tick, (0.05, 0.08)),
+@@ -226,7 +242,7 @@ SOUNDS = [
+ def main():
+     # item-phone 62: "buzz <출력 폴더>"면 진동음 후보만(기존 4종 후보 파일은 건드리지 않음)
+     # clown-voice 136: "voice <출력 폴더>"면 광대 목소리 후보만
+-    only = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("buzz", "voice") else None
++    only = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("buzz", "voice", "charttick") else None
+     args = sys.argv[2:] if only else sys.argv[1:]
+     out = args[0] if args else os.path.join(".scratch", "art-sound", "candidates")
+     os.makedirs(out, exist_ok=True)
+@@ -236,6 +252,8 @@ def main():
+         sounds = [("buzz", buzz, (0.45, 0.6))]
+     elif only == "voice":
+         sounds = [("voice", voice, (0.05, 0.1))]
++    elif only == "charttick":   # result-fx 139
++        sounds = [("charttick", charttick, (0.02, 0.04))]
+     else:
+         sounds = SOUNDS
+     for name, make, (lo, hi) in sounds:
+diff --git a/Assets/_Project/Scripts/ResultChartView.cs b/Assets/_Project/Scripts/ResultChartView.cs
+new file mode 100644
+index 0000000..d13832c
+--- /dev/null
++++ b/Assets/_Project/Scripts/ResultChartView.cs
+@@ -0,0 +1,177 @@
++using System.Collections.Generic;
++using UnityEngine;
++using UnityEngine.UI;
++
++// result-fx 139: 결과 화면의 "이번 판 잔고 차트 다시보기". 판정은 하지 않는다 — GameManager의 기록을 그리기만 한다.
++// 도트 텍스처에 점을 직접 찍는다(ChartLinesView와 같은 방식). 가로 = 사건 순서, 세로 = 잔고.
++// 진행도(0~1)만큼 왼쪽부터 보이게 그려서 "차트가 그려지는" 연출을 만든다.
++[RequireComponent(typeof(RawImage))]
++public class ResultChartView : MonoBehaviour
++{
++    [Header("텍스처 크기(새 도트 = 화면 단위 × 2)")]
++    [SerializeField] int width = 448;
++    [SerializeField] int height = 160;
++    [SerializeField] int padLeft = 6, padRight = 10, padTop = 10, padBottom = 10;
++
++    [Header("색 (팔레트 안에서만)")]
++    [SerializeField] Color32 panel = new Color32(0x0E, 0x10, 0x16, 220);      // bg0, 살짝 비침
++    [SerializeField] Color32 grid = new Color32(0x4F, 0x4E, 0x4B, 255);       // gray0: 0선·라운드 점선
++    [SerializeField] Color32 playerLine = new Color32(0x6C, 0xC2, 0x7F, 255); // green2: 내 잔고
++    [SerializeField] Color32 playerShadow = new Color32(0x28, 0x5E, 0x3A, 255); // green0
++    [SerializeField] Color32 clownLine = new Color32(0xC4, 0x3A, 0x3A, 255);  // red3: 광대 잔고
++    [SerializeField] Color32 clownShadow = new Color32(0x4E, 0x1A, 0x19, 255); // red0
++    [SerializeField] Color32 knockMark = new Color32(0xC4, 0x3A, 0x3A, 255);  // red3: 라운드마다 광대가 0이 된 곳
++    [SerializeField] Color32 finalMark = new Color32(0xD9, 0xB4, 0x5A, 255);  // gold2: 결정타
++
++    [Header("소리: 그리는 동안 점을 지날 때마다 틱")]
++    [SerializeField] AudioManager audioManager;
++    [SerializeField] float tickGap = 0.05f;   // 틱 사이 최소 간격(초) — 점이 많아도 소리가 뭉개지지 않게
++
++    Texture2D tex;
++    Color32[] pixels;
++    readonly List<Vector2Int> points = new List<Vector2Int>();
++    readonly List<int> starts = new List<int>();
++    float[] xs;            // 각 점의 가로 위치(텍스처 도트)
++    int maxValue = 1;
++    float progress;
++    int passed = -1;       // 지금까지 지나간 마지막 점 번호(틱 소리용)
++    float lastTick = -1f;
++
++    void Awake()
++    {
++        tex = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
++        pixels = new Color32[width * height];
++        GetComponent<RawImage>().texture = tex;
++    }
++
++    // 기록을 받아 두고 진행도 0(빈 차트)부터. 기록은 복사해 둔다(다시하기로 원본이 비워져도 화면은 그대로)
++    public void Begin(IReadOnlyList<Vector2Int> history, IReadOnlyList<int> roundStarts)
++    {
++        if (tex == null) Awake();
++        points.Clear(); points.AddRange(history);
++        starts.Clear(); starts.AddRange(roundStarts);
++        maxValue = 1;
++        foreach (Vector2Int p in points) maxValue = Mathf.Max(maxValue, p.x, p.y);
++        LayoutX();
++        passed = -1;
++        progress = 0f;
++        Draw();
++    }
++
++    // 0~1: 왼쪽부터 이만큼 보임. sound = 새로 지난 점마다 틱(건너뛰기로 한 번에 끝낼 땐 false)
++    public void SetProgress(float value, bool sound)
++    {
++        progress = Mathf.Clamp01(value);
++        float cut = Cutoff();
++        int newest = -1;
++        for (int i = 0; i < points.Count; i++) if (xs[i] <= cut) newest = i;
++        if (sound && newest > passed && audioManager != null && Time.unscaledTime - lastTick >= tickGap)
++        {
++            audioManager.PlayChartTick();
++            lastTick = Time.unscaledTime;
++        }
++        passed = Mathf.Max(passed, newest);
++        Draw();
++    }
++
++    // 가로 위치: 점 하나에 한 칸, 라운드가 바뀌는 곳엔 빈 칸 하나(선을 끊고 점선을 넣을 자리)
++    void LayoutX()
++    {
++        xs = new float[points.Count];
++        int slots = Mathf.Max(1, points.Count - 1 + Mathf.Max(0, starts.Count - 1));
++        float span = width - padLeft - padRight;
++        int gap = 0;
++        for (int i = 0; i < points.Count; i++)
++        {
++            if (i > 0 && starts.Contains(i)) gap++;
++            xs[i] = padLeft + (i + gap) * span / slots;
++        }
++    }
++
++    float Cutoff() => padLeft + progress * (width - padLeft - padRight) + 0.5f;
++    float Y(int value) => padBottom + value * (float)(height - padTop - padBottom) / maxValue;
++
++    void Draw()
++    {
++        for (int i = 0; i < pixels.Length; i++) pixels[i] = panel;
++        float cut = Cutoff();
++
++        // 0선(파산선): 점선
++        int y0 = Mathf.RoundToInt(Y(0));
++        for (int x = padLeft; x < width - padRight; x += 4) { Set(x, y0 - 2, grid); Set(x + 1, y0 - 2, grid); }
++
++        // 라운드 경계: 세로 점선(두 라운드 사이 빈 칸 가운데)
++        for (int r = 1; r < starts.Count; r++)
++        {
++            int i = starts[r];
++            if (i <= 0 || i >= points.Count) continue;
++            int x = Mathf.RoundToInt((xs[i - 1] + xs[i]) / 2f);
++            if (x > cut) continue;
++            for (int y = padBottom - 4; y < height - padTop + 4; y += 4) { Set(x, y, grid); Set(x, y + 1, grid); }
++        }
++
++        // 선: 라운드 안에서만 잇는다. 광대 먼저, 내 선을 위에(내 선이 주인공)
++        DrawSeries(true, clownLine, clownShadow, cut);
++        DrawSeries(false, playerLine, playerShadow, cut);
++
++        // 광대가 0이 된 곳: 라운드마다 작은 X, 마지막(결정타)은 금색 큰 X
++        for (int i = 0; i < points.Count; i++)
++        {
++            if (points[i].y != 0 || xs[i] > cut) continue;
++            bool final = i == points.Count - 1;
++            Cross(Mathf.RoundToInt(xs[i]), y0, final ? 5 : 3, final ? finalMark : knockMark);
++        }
++
++        tex.SetPixels32(pixels);
++        tex.Apply(false);
++    }
++
++    void DrawSeries(bool clown, Color32 line, Color32 shadow, float cut)
++    {
++        for (int i = 1; i < points.Count; i++)
++        {
++            if (starts.Contains(i)) continue;   // 라운드가 바뀌는 곳은 잇지 않음
++            float xa = xs[i - 1], xb = xs[i];
++            if (xa > cut) break;
++            float ya = Y(clown ? points[i - 1].y : points[i - 1].x);
++            float yb = Y(clown ? points[i].y : points[i].x);
++            // 계단 모양: 잔고는 사건이 일어난 순간 바뀌므로 수평으로 가다 수직으로 떨어짐(오름)
++            float xm = (xa + xb) / 2f;
++            Segment(xa, ya, Mathf.Min(xm, cut), ya, line, shadow);
++            if (xm <= cut)
++            {
++                Segment(xm, ya, xm, yb, line, shadow);
++                Segment(xm, yb, Mathf.Min(xb, cut), yb, line, shadow);
++            }
++        }
++    }
++
++    // 두께 2도트 선 + 아래 그림자 1도트
++    void Segment(float xa, float ya, float xb, float yb, Color32 line, Color32 shadow)
++    {
++        int steps = Mathf.CeilToInt(Mathf.Max(Mathf.Abs(xb - xa), Mathf.Abs(yb - ya))) + 1;
++        for (int s = 0; s <= steps; s++)
++        {
++            float t = steps == 0 ? 0f : s / (float)steps;
++            int x = Mathf.RoundToInt(Mathf.Lerp(xa, xb, t));
++            int y = Mathf.RoundToInt(Mathf.Lerp(ya, yb, t));
++            Set(x, y - 2, shadow); Set(x + 1, y - 2, shadow);
++            Set(x, y, line); Set(x + 1, y, line); Set(x, y - 1, line); Set(x + 1, y - 1, line);
++        }
++    }
++
++    void Cross(int cx, int cy, int r, Color32 c)
++    {
++        for (int d = -r; d <= r; d++)
++        {
++            Set(cx + d, cy + d, c); Set(cx + d + 1, cy + d, c);
++            Set(cx + d, cy - d, c); Set(cx + d + 1, cy - d, c);
++        }
++    }
++
++    void Set(int x, int y, Color32 c)
++    {
++        if (x < 0 || x >= width || y < 0 || y >= height) return;
++        pixels[y * width + x] = c;
++    }
++}

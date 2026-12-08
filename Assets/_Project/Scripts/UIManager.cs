@@ -90,6 +90,9 @@ public class UIManager : MonoBehaviour
     // 피해: 글자를 잠깐 빨강으로. 이미 깜빡이는 중이면 처음부터 다시.
     // monitor-trade 44: playerHit = 맞은 사람이 나인가 → 나면 화면 전체, 광대면 광대 그림만 흔든다.
     // clown-idle 48: 화면 전체 빨강은 내가 맞을 때만. 광대가 맞으면 광대 그림만 빨갛게 깜빡.
+    // result-fx 147: 내가 매수해서 맞으면 광대가 웃음(웃는 얼굴 + 두 번 들썩임)
+    public void ClownLaugh() => clownView.Laugh();
+
     public void FlashDamage(bool playerHit)
     {
         if (playerHit)
@@ -114,15 +117,30 @@ public class UIManager : MonoBehaviour
             }
             shaking = targets;
             shakeHomes = HomesOf(shaking);
-            shakeRoutine = StartCoroutine(ShakeRoutine());
+            shakeRoutine = StartCoroutine(ShakeRoutine(shakeDots, shakeSeconds));
         }
     }
 
-    // 피해 흔들림: 정해진 도트 무늬로 0.15초 흔든 뒤 정확히 제자리(정수 도트라 흐려지지 않음)
-    IEnumerator ShakeRoutine()
+    // result-fx 146: "생존"이 박힐 때 화면 전체를 피해 흔들림과 같은 무늬로(세기·시간은 부르는 쪽이 정함). 흔들림 끄기 설정을 따름
+    public void ShakeScreen(float strength, float seconds)
     {
-        Vector2[] pattern = { new Vector2(shakeDots, 0), new Vector2(-shakeDots, 0), new Vector2(0, shakeDots / 2), new Vector2(-shakeDots / 2, 0) };
-        float step = shakeSeconds / pattern.Length;
+        if (!screenShake || shakeTargets == null || shakeTargets.Length == 0) return;
+        if (shakeRoutine != null)
+        {
+            StopCoroutine(shakeRoutine);
+            for (int i = 0; i < shaking.Length; i++) shaking[i].localPosition = shakeHomes[i];
+        }
+        shaking = shakeTargets;
+        shakeHomes = HomesOf(shaking);
+        shakeRoutine = StartCoroutine(ShakeRoutine(Mathf.RoundToInt(shakeDots * strength), seconds));
+    }
+
+    // 피해 흔들림: 정해진 도트 무늬로 0.15초 흔든 뒤 정확히 제자리(정수 도트라 흐려지지 않음)
+    // 146: 세기(dots)·시간(seconds)을 받게 함 — 피해 때는 전과 같은 값(shakeDots, shakeSeconds)
+    IEnumerator ShakeRoutine(int dots, float seconds)
+    {
+        Vector2[] pattern = { new Vector2(dots, 0), new Vector2(-dots, 0), new Vector2(0, dots / 2), new Vector2(-dots / 2, 0) };
+        float step = seconds / pattern.Length;
         foreach (Vector2 offset in pattern)
         {
             for (int i = 0; i < shaking.Length; i++)

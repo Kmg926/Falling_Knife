@@ -1,0 +1,222 @@
+diff --git a/Assets/_Project/Scripts/ResultPanel.cs b/Assets/_Project/Scripts/ResultPanel.cs
+index ad857eb..471aafd 100644
+--- a/Assets/_Project/Scripts/ResultPanel.cs
++++ b/Assets/_Project/Scripts/ResultPanel.cs
+@@ -23,7 +23,7 @@ public class ResultPanel : MonoBehaviour
+     [SerializeField] Button retryButton;
+     [SerializeField] Button titleButton;          // TitleScene으로 (Ticket 29)
+ 
+-    [Header("gameover 120: 패배 화면(간소화) — 검은 화면 + GAME OVER + 플레이 타임 + 글자 버튼 2개. 승리는 위 화면 그대로")]
++    [Header("gameover 120 → result-fx 144: 패배 화면 — 검은 화면 + \"패\"\"배\"(아래 144 칸) + 플레이 타임 + 글자 버튼 2개")]
+     [SerializeField] GameObject gameOverRoot;     // 패배 때만 켬(위 root 대신)
+     [SerializeField] TMP_Text playTimeText;       // "플레이 타임 3:12"
+     [SerializeField] Button gameOverRetry;
+@@ -74,6 +74,15 @@ public class ResultPanel : MonoBehaviour
+     [SerializeField] float defeatHold = 2f;          // 피해 순간 뒤 광대 말풍선("하하." 등)이 떠 있는 시간
+     [SerializeField] float freezeSeconds = 0.3f;     // 화면 전체가 멈춘 듯(timeScale 0) 있는 시간
+ 
++    [Header("result-fx 144: 패배 에필로그 — 웃는 광대 → 뚝 검은 화면 대사 → \"패\"\"배\" 쾅 (라운드 10)")]
++    [SerializeField] Sprite laughFace;               // 142: 몸을 숙여 입 벌려 웃는 광대(말풍선 2초 동안)
++    [SerializeField, TextArea(1, 2)] string[] defeatLines = { "칼을 잡았군.", "……다음." };
++    [SerializeField] float blackPause = 0.6f;        // 뚝 검은 화면이 된 뒤 첫 대사까지
++    [SerializeField] TMP_Text[] defeatLetters;       // "패"·"배" 글자 칸 — 하나씩 박힘(146과 같은 방식)
++    [SerializeField] Color defeatFlashColor = new Color32(0xE4, 0x6A, 0x58, 255);   // red4 — 박히는 순간 한 프레임
++    Color defeatColor;                               // 원래 글자색(Scene 값, red3)
++    bool defeatDark;                                 // 뚝 검은 화면이 된 뒤 = 패배 음악 먹먹함 시작
++
+     float[] lampAlpha;       // 처음 투명도(되돌릴 값)
+     float lampIntensity;     // 처음 조명 세기
+     bool revealed;           // 결과 화면을 보여도 되나(승리는 연출 뒤에 true)
+@@ -83,6 +92,8 @@ public class ResultPanel : MonoBehaviour
+     Coroutine musicFade;
+     GameObject[] lineObjects;   // 차례로 나타날 것들
+     int[] lineOf;               // 각 물체가 몇 번째 줄에 나오나
++    GameObject[] defeatObjects; // 144: 패배 화면에서 차례로 나타날 것들(같은 줄 번호 규칙)
++    int[] defeatLineOf;
+     const int LineCount = 3;
+ 
+     Camera uiCamera;
+@@ -110,17 +121,12 @@ public class ResultPanel : MonoBehaviour
+         for (int i = 0; i < lampLights.Length; i++) lampAlpha[i] = lampLights[i] != null ? lampLights[i].color.a : 1f;
+         lampIntensity = lampLight != null ? lampLight.intensity : 1f;
+         // 143: 0 생존 / 1 플레이 타임 / 2 버튼
+-        // 146: 글자 칸들(0줄) + 플레이 타임 + 버튼
+-        var objs = new System.Collections.Generic.List<GameObject>();
+-        var lines = new System.Collections.Generic.List<int>();
+-        foreach (TMP_Text letter in titleLetters) { objs.Add(letter.gameObject); lines.Add(0); }
+-        objs.Add(statsText.gameObject); lines.Add(1);
+-        objs.Add(retryButton.gameObject); lines.Add(2);
+-        objs.Add(titleButton.gameObject); lines.Add(2);
+-        lineObjects = objs.ToArray();
+-        lineOf = lines.ToArray();
++        // 146: 글자 칸들(0줄) + 플레이 타임 + 버튼. 144: 패배 화면도 같은 규칙
++        BuildLines(titleLetters, statsText, retryButton, titleButton, out lineObjects, out lineOf);
++        BuildLines(defeatLetters, playTimeText, gameOverRetry, gameOverTitle, out defeatObjects, out defeatLineOf);
+         backgroundAlpha = background.color.a;
+         titleColor = titleLetters[0].color;
++        defeatColor = defeatLetters.Length > 0 ? defeatLetters[0].color : Color.white;
+         goneGroups = new CanvasGroup[hideWhenGone.Length];
+         for (int i = 0; i < hideWhenGone.Length; i++)
+         {
+@@ -222,7 +228,8 @@ public class ResultPanel : MonoBehaviour
+         bool simple = over && !survived && gameOverRoot != null;
+         // polish-fx 129: 패배(파산)면 배경음악에 울림·먹먹함, 아니면(승리·다시하기) 원래대로. 승리 화면은 그대로
+         // 138: 패배 음악 먹먹함은 GAME OVER가 실제로 켜질 때부터(연출 중엔 아직 아님)
+-        if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(over && !survived && revealed);
++        // 144: 이제는 뚝 검은 화면이 된 순간부터(defeatDark)
++        if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(over && !survived && (revealed || defeatDark));
+ 
+         // 137: 끝난 순간 / 다시 시작한 순간을 먼저 기억해 둔다(아래 연출 시작이 Refresh를 다시 불러도 두 번 시작하지 않게)
+         bool justOver = over && !wasOver;
+@@ -299,7 +306,7 @@ public class ResultPanel : MonoBehaviour
+         Refresh(game);
+         SetLines(0);
+         SetBackgroundAlpha(0f);
+-        if (!game.SkipRequested) yield return Slam();
++        if (!game.SkipRequested) yield return Slam(titleLetters, slamFlashColor, titleColor);
+         for (float t = 0f; t < darkenSeconds && !game.SkipRequested; t += Time.deltaTime)
+         {
+             SetBackgroundAlpha(backgroundAlpha * t / darkenSeconds);
+@@ -320,19 +327,19 @@ public class ResultPanel : MonoBehaviour
+         game.EndEnding();
+     }
+ 
+-    // 146: 글자마다 2배 크기에서 원래 크기로 점점 빠르게 떨어져(튕김 없음) 멈추는 순간 쾅 + 흔들림 + 한 프레임 금색.
+-    // 사용자 "두 글자니까 한 글자씩" → "생" 쾅, slamGap 뒤 "존" 쾅
+-    IEnumerator Slam()
++    // 146: 글자마다 2배 크기에서 원래 크기로 점점 빠르게 떨어져(튕김 없음) 멈추는 순간 쾅 + 흔들림 + 한 프레임 밝은 색.
++    // 사용자 "두 글자니까 한 글자씩" → "생" 쾅, slamGap 뒤 "존" 쾅. 144: 패배 "패"·"배"도 같은 함수(색만 다름)
++    IEnumerator Slam(TMP_Text[] letters, Color flash, Color baseColor)
+     {
+-        foreach (TMP_Text letter in titleLetters) letter.gameObject.SetActive(false);
+-        for (int i = 0; i < titleLetters.Length && !game.SkipRequested; i++)
++        foreach (TMP_Text letter in letters) letter.gameObject.SetActive(false);
++        for (int i = 0; i < letters.Length && !game.SkipRequested; i++)
+         {
+             if (i > 0) yield return Wait(slamGap);
+-            yield return SlamLetter(titleLetters[i], i);
++            yield return SlamLetter(letters[i], i, flash, baseColor);
+         }
+     }
+ 
+-    IEnumerator SlamLetter(TMP_Text letter, int index)
++    IEnumerator SlamLetter(TMP_Text letter, int index, Color flash, Color baseColor)
+     {
+         RectTransform rt = letter.rectTransform;
+         letter.gameObject.SetActive(true);
+@@ -346,17 +353,24 @@ public class ResultPanel : MonoBehaviour
+         if (game.SkipRequested) yield break;
+         audioManager.PlaySlam(index);       // 글자마다 다른 소리
+         if (ui != null) ui.ShakeScreen(slamShake, slamShakeSeconds);
+-        letter.color = slamFlashColor;
++        letter.color = flash;
+         yield return null;                 // 한 프레임
+-        letter.color = titleColor;
++        letter.color = baseColor;
+     }
+ 
++    // 건너뛰기·다시하기 뒤 글자 크기·색을 원래대로(승리·패배 모두)
+     void ResetTitle()
+     {
+-        foreach (TMP_Text letter in titleLetters)
++        ResetLetters(titleLetters, titleColor);
++        ResetLetters(defeatLetters, defeatColor);
++    }
++
++    static void ResetLetters(TMP_Text[] letters, Color color)
++    {
++        foreach (TMP_Text letter in letters)
+         {
+             letter.rectTransform.localScale = Vector3.one;
+-            letter.color = titleColor;
++            letter.color = color;
+         }
+     }
+ 
+@@ -378,9 +392,11 @@ public class ResultPanel : MonoBehaviour
+     }
+ 
+     // ── 138: 패배 연출. 피해 순간의 흔들림·붉은 깜빡임·광대 말풍선은 판정에서 이미 나옴 → 읽을 시간 → 멈춤 → 뚝 ──
++    // 144(라운드 10): 뚝 → 검은 화면 대사 2줄 → "패"·"배" 쾅 → 플레이 타임 → 버튼. 배경은 끝까지 검정(Q46)
+     IEnumerator DefeatRoutine()
+     {
+         game.BeginEnding();
++        if (clownView != null && laughFace != null) clownView.SetFace(laughFace);   // 142: 몸을 숙여 웃는 광대
+         yield return Wait(defeatHold);
+ 
+         // 화면 전체를 멈춘 듯: 시간 0 → 광대 숨쉬기·시세 선·말풍선이 그대로 굳음(소리는 계속)
+@@ -390,11 +406,48 @@ public class ResultPanel : MonoBehaviour
+             yield return Wait(freezeSeconds);
+             Time.timeScale = 1f;
+         }
+-
+-        // 페이드 없이 바로 GAME OVER (건너뛰기 포함)
+         Time.timeScale = 1f;
++
++        // ① 뚝 — 페이드 없이 검은 화면, 이때부터 패배 음악 먹먹함
++        epilogue.SetBlack(true);
++        defeatDark = true;
++        if (MusicPlayer.Instance != null) MusicPlayer.Instance.SetDefeat(true);
++        yield return Wait(blackPause);
++
++        // ② 검은 화면 대사 2줄(143과 같은 글 상자·목소리·자동 넘김)
++        yield return epilogue.Say(defeatLines, () => game.SkipRequested);
++        yield return Wait(afterLastLine);
++
++        // ③ 패배 화면(검은 배경)을 켜고 "패"·"배"가 쾅 → 플레이 타임 → 버튼
+         revealed = true;
+-        game.EndEnding();   // 안에서 화면 갱신 → GAME OVER 켜짐·패배 음악 먹먹함 시작
++        Refresh(game);
++        SetDefeatLines(0);
++        epilogue.Hide();   // 대사 상자·검은 막을 치움 — 뒤의 패배 화면도 검정이라 이어 보임
++        if (!game.SkipRequested) yield return Slam(defeatLetters, defeatFlashColor, defeatColor);
++        for (int n = 2; n <= LineCount && !game.SkipRequested; n++)
++        {
++            yield return Wait(lineSeconds);
++            SetDefeatLines(n);   // 2 = 글자 + 플레이 타임, 3 = 버튼까지
++        }
++
++        // 끝(건너뛰기 포함): 최종 모습으로 — 건너뛰었으면 소리·흔들림 없이
++        epilogue.Hide();
++        ResetTitle();
++        SetDefeatLines(LineCount);
++        game.EndEnding();   // 안에서 화면 갱신
++    }
++
++    // 143·146·144: 글자 칸들(0줄) + 플레이 타임(1줄) + 버튼 2개(2줄)
++    static void BuildLines(TMP_Text[] letters, TMP_Text stats, Button retry, Button title, out GameObject[] objs, out int[] lines)
++    {
++        var o = new System.Collections.Generic.List<GameObject>();
++        var l = new System.Collections.Generic.List<int>();
++        foreach (TMP_Text letter in letters) { o.Add(letter.gameObject); l.Add(0); }
++        if (stats != null) { o.Add(stats.gameObject); l.Add(1); }
++        if (retry != null) { o.Add(retry.gameObject); l.Add(2); }
++        if (title != null) { o.Add(title.gameObject); l.Add(2); }
++        objs = o.ToArray();
++        lines = l.ToArray();
+     }
+ 
+     // seconds만큼 기다림. 건너뛰기를 누르면 바로 끝. 138: 멈춤(timeScale 0) 중에도 흐르게 unscaled 시간
+@@ -435,9 +488,12 @@ public class ResultPanel : MonoBehaviour
+     }
+ 
+     // n번째 줄까지 보이게(0이면 모두 숨김)
+-    void SetLines(int n)
++    void SetLines(int n) => ShowLines(lineObjects, lineOf, n);
++    void SetDefeatLines(int n) => ShowLines(defeatObjects, defeatLineOf, n);   // 144
++
++    static void ShowLines(GameObject[] objs, int[] lines, int n)
+     {
+-        for (int i = 0; i < lineObjects.Length; i++) lineObjects[i].SetActive(lineOf[i] < n);
++        for (int i = 0; i < objs.Length; i++) objs[i].SetActive(lines[i] < n);
+     }
+ 
+     // 다시하기: 전등·광대·음악·평소 깜빡임을 원래대로 (143: 광대 얼굴·폰·말풍선 다시 보임, 의자·코·대사 숨김)
+@@ -459,6 +515,7 @@ public class ResultPanel : MonoBehaviour
+         ResetTitle();   // 146
+         if (roomFlicker != null) roomFlicker.enabled = true;
+         revealed = false;
++        defeatDark = false;   // 144
+     }
+ 
+     // 초 → "3:12"  (:00 = 두 자리로 채움)

@@ -1,0 +1,60 @@
+diff --git a/Assets/_Project/Scripts/AudioManager.cs b/Assets/_Project/Scripts/AudioManager.cs
+index 1ac6cf1..560fe50 100644
+--- a/Assets/_Project/Scripts/AudioManager.cs
++++ b/Assets/_Project/Scripts/AudioManager.cs
+@@ -10,6 +10,7 @@ public class AudioManager : MonoBehaviour
+     [SerializeField] AudioClip shuffleClip;
+     [SerializeField] AudioClip buzzClip;          // item-phone 65: 아이템을 받아 폰이 울릴 때(진동음 B, 볼륨 절반)
+     [SerializeField] AudioClip clownVoiceClip;    // clown-voice 136: 광대 목소리 전용(낮고 거친 "웅", 후보 F). 비어 있으면 클릭음
++    [SerializeField] AudioClip slamClip;          // result-fx 146: "생존"이 박힐 때 "쾅"(140 칭호 도장은 작게)
+ 
+     [Header("재생기")]
+     [SerializeField] AudioSource sfxSource;
+@@ -48,6 +49,7 @@ public class AudioManager : MonoBehaviour
+     // intro-story 77: 대사 글자 소리 = 같은 클릭음을 작게(scale 0~1, 전체 소리에 곱함)
+     public void PlayClick(float scale) { Play(clickClip, scale); }
+     public void PlayShuffle() { Play(shuffleClip); }
++    public void PlaySlam(float scale = 1f) { Play(slamClip, scale); }   // result-fx 146
+ 
+     // intro-story 92: 광대 목소리 = 클릭음을 낮은 높낮이로(pitch 1 = 원래, 0.75 = 더 낮고 느림).
+     // 전용 재생기가 없으면 전과 같은 클릭음으로 대신
+diff --git a/Assets/_Project/Scripts/UIManager.cs b/Assets/_Project/Scripts/UIManager.cs
+index 5cacdb2..be913d9 100644
+--- a/Assets/_Project/Scripts/UIManager.cs
++++ b/Assets/_Project/Scripts/UIManager.cs
+@@ -114,15 +114,30 @@ public class UIManager : MonoBehaviour
+             }
+             shaking = targets;
+             shakeHomes = HomesOf(shaking);
+-            shakeRoutine = StartCoroutine(ShakeRoutine());
++            shakeRoutine = StartCoroutine(ShakeRoutine(shakeDots, shakeSeconds));
+         }
+     }
+ 
++    // result-fx 146: "생존"이 박힐 때 화면 전체를 피해 흔들림과 같은 무늬로(세기·시간은 부르는 쪽이 정함). 흔들림 끄기 설정을 따름
++    public void ShakeScreen(float strength, float seconds)
++    {
++        if (!screenShake || shakeTargets == null || shakeTargets.Length == 0) return;
++        if (shakeRoutine != null)
++        {
++            StopCoroutine(shakeRoutine);
++            for (int i = 0; i < shaking.Length; i++) shaking[i].localPosition = shakeHomes[i];
++        }
++        shaking = shakeTargets;
++        shakeHomes = HomesOf(shaking);
++        shakeRoutine = StartCoroutine(ShakeRoutine(Mathf.RoundToInt(shakeDots * strength), seconds));
++    }
++
+     // 피해 흔들림: 정해진 도트 무늬로 0.15초 흔든 뒤 정확히 제자리(정수 도트라 흐려지지 않음)
+-    IEnumerator ShakeRoutine()
++    // 146: 세기(dots)·시간(seconds)을 받게 함 — 피해 때는 전과 같은 값(shakeDots, shakeSeconds)
++    IEnumerator ShakeRoutine(int dots, float seconds)
+     {
+-        Vector2[] pattern = { new Vector2(shakeDots, 0), new Vector2(-shakeDots, 0), new Vector2(0, shakeDots / 2), new Vector2(-shakeDots / 2, 0) };
+-        float step = shakeSeconds / pattern.Length;
++        Vector2[] pattern = { new Vector2(dots, 0), new Vector2(-dots, 0), new Vector2(0, dots / 2), new Vector2(-dots / 2, 0) };
++        float step = seconds / pattern.Length;
+         foreach (Vector2 offset in pattern)
+         {
+             for (int i = 0; i < shaking.Length; i++)
+ResultPanel 146 변경은 143.diff 이후 차이: 아래
