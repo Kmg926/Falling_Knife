@@ -78,12 +78,20 @@ public class UIManager : MonoBehaviour
     // release-prep 103: 편집기와 개발용 빌드(Development Build)에서만 — 최종 빌드에서는 F1이 아무 일도 안 함(#41)
     // 122: Unity 6.6이 DEVELOPMENT_BUILD 표시(#if)를 쓰지 말라고 경고 → 실행 중 확인(Debug.isDebugBuild)으로.
     //      Debug.isDebugBuild = 편집기·개발용 빌드에선 true, 최종 빌드에선 false(뜻은 전과 같음)
+    GameManager lastGame;   // result-fx 148: 마지막 Refresh 때 받은 게임
+
     void Update()
     {
         if (Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
         {
             showDevText = !showDevText;
             statusText.enabled = showDevText;
+        }
+        // result-fx 148: F9 = 바로 승리, F10 = 바로 패배(결과 연출 시험용, F1과 같이 편집기·개발용 빌드에서만)
+        if (Debug.isDebugBuild && Keyboard.current != null && lastGame != null)
+        {
+            if (Keyboard.current.f9Key.wasPressedThisFrame) lastGame.DebugEnd(true);
+            else if (Keyboard.current.f10Key.wasPressedThisFrame) lastGame.DebugEnd(false);
         }
     }
 
@@ -194,6 +202,7 @@ public class UIManager : MonoBehaviour
     // 상태를 읽어서 글자로만 보여준다. 값을 바꾸지 않는다.
     public void Refresh(GameManager game)
     {
+        lastGame = game;   // result-fx 148: F9·F10이 쓸 게임(Update에는 인자가 없어서)
         // 그림 쪽 화면 조각들도 같은 상태를 읽어 다시 그린다.                           // ← 25 추가
         terminalView.Refresh(game);                                                    // ← 25 추가
         leverageView.Refresh(game);                                                    // ← 25 추가

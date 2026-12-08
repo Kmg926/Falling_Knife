@@ -1,0 +1,74 @@
+diff --git a/Assets/_Project/Scripts/GameManager.cs b/Assets/_Project/Scripts/GameManager.cs
+index bc8f728..a1ab421 100644
+--- a/Assets/_Project/Scripts/GameManager.cs
++++ b/Assets/_Project/Scripts/GameManager.cs
+@@ -1398,6 +1398,35 @@ public class GameManager : MonoBehaviour
+         }
+     }
+ 
++    // ── result-fx 148(사용자 "승리, 패배 트리거 만들어줘"): 개발용 — 결과 연출을 바로 시험 ──
++    // 편집기·개발용 빌드에서만(Debug.isDebugBuild, F1과 같음). UIManager의 F9(승리)·F10(패배)이 부름.
++    // 잔고를 1만 남기고 실제 판정 함수(ResolveSell/ResolveBuy)에 하락 캔들을 넣어 끝냄 → 대사·웃음·흔들림·연출이 실제 판과 같은 길로 나옴
++    public void DebugEnd(bool win)
++    {
++        if (!Debug.isDebugBuild) return;
++        // 이미 끝났거나, 캔들 공개·광대 차례·연출·튜토리얼·일시정지 중이면 무시(진행 중인 코루틴과 섞이지 않게)
++        if (IsGameOver || IsEnding || IsRevealing || IsClownTurn || IsClownThinking || IsTutorial || IsCutscene || IsPaused) return;
++        if (win)
++        {
++            if (!IsLastRound)
++            {
++                RoundNumber = RoundCount;   // 최종 승리는 마지막 라운드에서만 → 3라운드로 바로
++                StartRound();
++            }
++            Current = Player;
++            Clown.TakeDamage(Clown.Balance - 1);
++            ResolveSell(Candle.Down);      // 내 매도 + 하락 = 광대가 맞음 → 광대 잔고 0
++        }
++        else
++        {
++            Current = Player;
++            Player.TakeDamage(Player.Balance - 1);
++            ResolveBuy(Candle.Down);       // 내 매수 + 하락 = "하하." + 웃음 → 내 잔고 0
++        }
++        if (gameEndTime < 0f) gameEndTime = Time.time;   // 결과 화면 플레이 타임이 멈추게(RevealRoutine과 같음)
++        ui.Refresh(this);
++    }
++
+     // 기록: 지금까지 가장 높았던 레버리지
+     void RecordLeverage()
+     {
+diff --git a/Assets/_Project/Scripts/UIManager.cs b/Assets/_Project/Scripts/UIManager.cs
+index 1c31e0a..6545011 100644
+--- a/Assets/_Project/Scripts/UIManager.cs
++++ b/Assets/_Project/Scripts/UIManager.cs
+@@ -78,6 +78,8 @@ public class UIManager : MonoBehaviour
+     // release-prep 103: 편집기와 개발용 빌드(Development Build)에서만 — 최종 빌드에서는 F1이 아무 일도 안 함(#41)
+     // 122: Unity 6.6이 DEVELOPMENT_BUILD 표시(#if)를 쓰지 말라고 경고 → 실행 중 확인(Debug.isDebugBuild)으로.
+     //      Debug.isDebugBuild = 편집기·개발용 빌드에선 true, 최종 빌드에선 false(뜻은 전과 같음)
++    GameManager lastGame;   // result-fx 148: 마지막 Refresh 때 받은 게임
++
+     void Update()
+     {
+         if (Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
+@@ -85,6 +87,12 @@ public class UIManager : MonoBehaviour
+             showDevText = !showDevText;
+             statusText.enabled = showDevText;
+         }
++        // result-fx 148: F9 = 바로 승리, F10 = 바로 패배(결과 연출 시험용, F1과 같이 편집기·개발용 빌드에서만)
++        if (Debug.isDebugBuild && Keyboard.current != null && lastGame != null)
++        {
++            if (Keyboard.current.f9Key.wasPressedThisFrame) lastGame.DebugEnd(true);
++            else if (Keyboard.current.f10Key.wasPressedThisFrame) lastGame.DebugEnd(false);
++        }
+     }
+ 
+     // 피해: 글자를 잠깐 빨강으로. 이미 깜빡이는 중이면 처음부터 다시.
+@@ -194,6 +202,7 @@ public class UIManager : MonoBehaviour
+     // 상태를 읽어서 글자로만 보여준다. 값을 바꾸지 않는다.
+     public void Refresh(GameManager game)
+     {
++        lastGame = game;   // result-fx 148: F9·F10이 쓸 게임(Update에는 인자가 없어서)
+         // 그림 쪽 화면 조각들도 같은 상태를 읽어 다시 그린다.                           // ← 25 추가
+         terminalView.Refresh(game);                                                    // ← 25 추가
+         leverageView.Refresh(game);                                                    // ← 25 추가

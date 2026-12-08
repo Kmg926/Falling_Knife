@@ -1398,6 +1398,35 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // ── result-fx 148(사용자 "승리, 패배 트리거 만들어줘"): 개발용 — 결과 연출을 바로 시험 ──
+    // 편집기·개발용 빌드에서만(Debug.isDebugBuild, F1과 같음). UIManager의 F9(승리)·F10(패배)이 부름.
+    // 잔고를 1만 남기고 실제 판정 함수(ResolveSell/ResolveBuy)에 하락 캔들을 넣어 끝냄 → 대사·웃음·흔들림·연출이 실제 판과 같은 길로 나옴
+    public void DebugEnd(bool win)
+    {
+        if (!Debug.isDebugBuild) return;
+        // 이미 끝났거나, 캔들 공개·광대 차례·연출·튜토리얼·일시정지 중이면 무시(진행 중인 코루틴과 섞이지 않게)
+        if (IsGameOver || IsEnding || IsRevealing || IsClownTurn || IsClownThinking || IsTutorial || IsCutscene || IsPaused) return;
+        if (win)
+        {
+            if (!IsLastRound)
+            {
+                RoundNumber = RoundCount;   // 최종 승리는 마지막 라운드에서만 → 3라운드로 바로
+                StartRound();
+            }
+            Current = Player;
+            Clown.TakeDamage(Clown.Balance - 1);
+            ResolveSell(Candle.Down);      // 내 매도 + 하락 = 광대가 맞음 → 광대 잔고 0
+        }
+        else
+        {
+            Current = Player;
+            Player.TakeDamage(Player.Balance - 1);
+            ResolveBuy(Candle.Down);       // 내 매수 + 하락 = "하하." + 웃음 → 내 잔고 0
+        }
+        if (gameEndTime < 0f) gameEndTime = Time.time;   // 결과 화면 플레이 타임이 멈추게(RevealRoutine과 같음)
+        ui.Refresh(this);
+    }
+
     // 기록: 지금까지 가장 높았던 레버리지
     void RecordLeverage()
     {
