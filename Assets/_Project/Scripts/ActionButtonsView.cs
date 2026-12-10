@@ -76,6 +76,13 @@ public class ActionButtonsView : MonoBehaviour
         wasRevealing = game.IsRevealing;
     }
 
+    // qa 152: 실행하면 모니터가 닫히며 이 버튼들도 꺼져 Press가 중간에 멈춤 → 꺼질 때 제자리로
+    void OnDisable()
+    {
+        holdImage.rectTransform.anchoredPosition = holdHome;
+        sellImage.rectTransform.anchoredPosition = sellHome;
+    }
+
     IEnumerator Press(RectTransform target, Vector2 home)
     {
         target.anchoredPosition = home + new Vector2(0f, -1f);

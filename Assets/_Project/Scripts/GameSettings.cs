@@ -52,6 +52,13 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(FullscreenKey, value ? 1 : 0); PlayerPrefs.Save(); Screen.fullScreen = value; Changed?.Invoke(); }
     }
 
+    // qa 152: Alt+Enter는 설정을 거치지 않고 창을 바꾼다 → 저장값을 실제 창 상태에 맞춤(에디터는 창을 바꿀 수 없어 제외)
+    public static void SyncFullscreen()
+    {
+        if (Application.isEditor) return;
+        PlayerPrefs.SetInt(FullscreenKey, Screen.fullScreen ? 1 : 0);
+    }
+
     // 0~1 크기. 실제로 들리는 크기 = 전체 × 각자(MusicPlayer는 전체 × 음악, AudioManager는 EffectsVolume)
     public static float MasterVolume => Master / (float)Steps;
     public static float MusicVolume => Music / (float)Steps;

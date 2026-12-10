@@ -63,6 +63,8 @@ public class BalanceView : MonoBehaviour
                 deltaText.color = flashDown ? downColor : upColor;
             }
         }
+        // qa 152: 새 라운드(새 Participant)면 지난 라운드의 깜빡임·"▼n"을 바로 끔
+        if (who != lastWho) flashUntil = deltaUntil = -1f;
         lastWho = who;
         lastBalance = who.Balance;
         Draw();

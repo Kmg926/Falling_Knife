@@ -28,6 +28,7 @@ public class ClownView : MonoBehaviour
 
     void Awake()
     {
+        home = transform.localPosition;
         blinkTimer = Random.Range(blinkMin, blinkMax);
         glanceTimer = Random.Range(glanceMin, glanceMax);
     }
@@ -99,8 +100,7 @@ public class ClownView : MonoBehaviour
     [SerializeField] float bobSeconds = 0.4f;     // 위아래 두 번 왕복에 걸리는 시간
     [SerializeField] float bobHeight = 2f;        // 위로 올라가는 높이(월드 단위, 0.5 = 그림 1칸)
     Coroutine laughing;
-    Vector3 home;                                 // 들썩이기 전 제자리
-    bool homeSet;
+    Vector3 home;                                 // 제자리. qa 151: Awake에서 기억(전엔 웃는 순간에 기억 → 피해 흔들림으로 밀린 자리를 제자리로 잘못 앎)
 
     public void Laugh()
     {
@@ -116,7 +116,7 @@ public class ClownView : MonoBehaviour
         if (laughing == null) return;
         StopCoroutine(laughing);
         laughing = null;
-        if (homeSet) transform.localPosition = home;
+        transform.localPosition = home;
     }
 
     // ── clown-hurt 145(Grilling Q1~Q9): 광대 잔고가 줄면 얼굴에 검은 그늘이 hurtSeconds 동안 ──
@@ -154,7 +154,6 @@ public class ClownView : MonoBehaviour
 
     System.Collections.IEnumerator LaughRoutine()
     {
-        if (!homeSet) { home = transform.localPosition; homeSet = true; }
         SetFace(laughFace);
         for (float t = 0f; t < bobSeconds; t += Time.deltaTime)
         {

@@ -1,0 +1,391 @@
+diff --git a/Assets/_Project/Scenes/GameScene.unity b/Assets/_Project/Scenes/GameScene.unity
+index beb9e11..dc8fbd4 100644
+--- a/Assets/_Project/Scenes/GameScene.unity
++++ b/Assets/_Project/Scenes/GameScene.unity
+@@ -4470,7 +4470,7 @@ MonoBehaviour:
+   m_Name: 
+   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
+   m_FirstSelected: {fileID: 0}
+-  m_sendNavigationEvents: 1
++  m_sendNavigationEvents: 0
+   m_DragThreshold: 10
+ --- !u!4 &379136757
+ Transform:
+@@ -22431,6 +22431,7 @@ MonoBehaviour:
+   holdStart: 0.9
+   holdReload: 0.6
+   gatherSeconds: 0.4
++  rumorDelay: 1.5
+ --- !u!114 &1887937190
+ MonoBehaviour:
+   m_ObjectHideFlags: 0
+diff --git a/Assets/_Project/Scripts/CandleDeck.cs b/Assets/_Project/Scripts/CandleDeck.cs
+index 7c0f527..2418bdb 100644
+--- a/Assets/_Project/Scripts/CandleDeck.cs
++++ b/Assets/_Project/Scripts/CandleDeck.cs
+@@ -60,7 +60,8 @@ public class CandleDeck : MonoBehaviour
+         Recount();
+         JustFilled = true;                                                              // ← 25 추가
+         FillCount++;
+-        Debug.Log("덱 순서(위→아래): " + string.Join(" ", cards));
++        // qa 151: 최종 빌드에선 적지 않음 — 로그 파일(Player.log)을 열면 다음 캔들을 모두 알 수 있었음(F1·F9와 같은 조건)
++        if (Debug.isDebugBuild) Debug.Log("덱 순서(위→아래): " + string.Join(" ", cards));
+     }
+ 
+     // 맨 위 한 장을 꺼내 공개한다. 비어 있을 때 부르면 안 된다(IsEmpty 먼저 확인).
+diff --git a/Assets/_Project/Scripts/ClownView.cs b/Assets/_Project/Scripts/ClownView.cs
+index 216f136..241804b 100644
+--- a/Assets/_Project/Scripts/ClownView.cs
++++ b/Assets/_Project/Scripts/ClownView.cs
+@@ -28,6 +28,7 @@ public class ClownView : MonoBehaviour
+ 
+     void Awake()
+     {
++        home = transform.localPosition;
+         blinkTimer = Random.Range(blinkMin, blinkMax);
+         glanceTimer = Random.Range(glanceMin, glanceMax);
+     }
+@@ -99,8 +100,7 @@ public class ClownView : MonoBehaviour
+     [SerializeField] float bobSeconds = 0.4f;     // 위아래 두 번 왕복에 걸리는 시간
+     [SerializeField] float bobHeight = 2f;        // 위로 올라가는 높이(월드 단위, 0.5 = 그림 1칸)
+     Coroutine laughing;
+-    Vector3 home;                                 // 들썩이기 전 제자리
+-    bool homeSet;
++    Vector3 home;                                 // 제자리. qa 151: Awake에서 기억(전엔 웃는 순간에 기억 → 피해 흔들림으로 밀린 자리를 제자리로 잘못 앎)
+ 
+     public void Laugh()
+     {
+@@ -116,7 +116,7 @@ public class ClownView : MonoBehaviour
+         if (laughing == null) return;
+         StopCoroutine(laughing);
+         laughing = null;
+-        if (homeSet) transform.localPosition = home;
++        transform.localPosition = home;
+     }
+ 
+     // ── clown-hurt 145(Grilling Q1~Q9): 광대 잔고가 줄면 얼굴에 검은 그늘이 hurtSeconds 동안 ──
+@@ -154,7 +154,6 @@ public class ClownView : MonoBehaviour
+ 
+     System.Collections.IEnumerator LaughRoutine()
+     {
+-        if (!homeSet) { home = transform.localPosition; homeSet = true; }
+         SetFace(laughFace);
+         for (float t = 0f; t < bobSeconds; t += Time.deltaTime)
+         {
+diff --git a/Assets/_Project/Scripts/DeckRevealView.cs b/Assets/_Project/Scripts/DeckRevealView.cs
+index a58511f..266c9ef 100644
+--- a/Assets/_Project/Scripts/DeckRevealView.cs
++++ b/Assets/_Project/Scripts/DeckRevealView.cs
+@@ -24,6 +24,8 @@ public class DeckRevealView : MonoBehaviour
+     [SerializeField] float holdReload = 0.2f;
+     [SerializeField] float gatherSeconds = 0.25f;
+ 
++    [SerializeField] float rumorDelay = 1.5f;      // qa 151: 내 찌라시로 덱이 비었을 때, 찌라시 결과 판(LotteryPopupView 1.5초)이 끝난 뒤 시작
++
+     const int Spacing = 10;                        // 캔들 간격(도트)
+     readonly List<Image> candles = new List<Image>();
+     int lastFillCount = -1;
+@@ -45,6 +47,11 @@ public class DeckRevealView : MonoBehaviour
+     IEnumerator Present(int down, int up, bool roundStart)
+     {
+         game.BeginPresentation();
++        if (game.LastFillByPlayerRumor)
++        {
++            yield return Wait(rumorDelay);
++            if (Skipped()) { Finish(); yield break; }
++        }
+         root.SetActive(true);
+         Clear();
+ 
+diff --git a/Assets/_Project/Scripts/GameManager.cs b/Assets/_Project/Scripts/GameManager.cs
+index a1ab421..ded04d0 100644
+--- a/Assets/_Project/Scripts/GameManager.cs
++++ b/Assets/_Project/Scripts/GameManager.cs
+@@ -130,6 +130,8 @@ public class GameManager : MonoBehaviour
+     public bool SkipRequested { get; private set; }
+     // 마지막으로 덱을 채운 게 라운드 시작이었나(true) 재장전이었나(false) → 연출 길이(1.5초 / 1.0초)
+     public bool LastFillWasRoundStart { get; private set; }
++    // qa 151: 마지막으로 덱을 채운 게 내 찌라시 때문이었나 → 덱 공개 연출이 찌라시 결과 판을 기다림
++    public bool LastFillByPlayerRumor { get; private set; }
+ 
+     public void BeginPresentation()
+     {
+@@ -418,6 +420,7 @@ public class GameManager : MonoBehaviour
+         ShownCandle = null;                                                            // ← 25 추가
+         deck.SetComposition(config.minCards, config.maxCards, config.fixedOrder);
+         LastFillWasRoundStart = true;
++        LastFillByPlayerRumor = false;   // qa 151
+         deck.Fill();
+         GiveItems();
+         ui.Refresh(this);
+@@ -862,6 +865,9 @@ public class GameManager : MonoBehaviour
+     public bool CanTakeSlot(int slot) =>
+         IsTakingOver && slot >= 0 && slot < Clown.Items.Count && CanUseNow(Player, Clown.Items[slot], Clown.Items, slot);
+ 
++    // qa 151: 지금 내 적대적 인수를 쓸 수 있나(상세 화면의 "못 쓴다" 안내)
++    public bool CanStartTakeover => FirstTakeable(Player) >= 0;
++
+     // 광대 폰에서 처음으로 고를 수 있는 칸(없으면 -1)
+     int FirstTakeable(Participant user)
+     {
+@@ -977,13 +983,26 @@ public class GameManager : MonoBehaviour
+         Candle top = DrawTop();
+         ShownCandle = top;                                                             // ← 25 추가
+         LastResult = $"{user.Name}: 찌라시 → 다음 캔들은 {CandleName(top)} (버림)";
++        RumorCount++;
++        if (user == Player)
++        {
++            LastRumorText = $"{CandleName(top)} 캔들을 버렸다";
++            PlayerRumorCount++;
++        }
+ 
+         if (deck.IsEmpty)
+         {
+             Reload();
++            LastFillByPlayerRumor = user == Player;
+         }
+     }
+ 
++    // qa 151: 내가 찌라시를 쓸 때마다 +1(결과 판 신호)과 그 한 줄. 판정에는 쓰지 않는다
++    public int PlayerRumorCount { get; private set; }
++    // 누가 쓰든 +1 → 모니터가 버린 캔들을 한 번 번쩍임(앞 캔들과 같은 방향이어도 새로 나온 걸 알게)
++    public int RumorCount { get; private set; }
++    public string LastRumorText { get; private set; } = "";
++
+     // 차트 분석: 다음 캔들을 쓴 사람만 안다. 덱은 그대로, 차례도 그대로.
+     void UseChartAnalysis(Participant user)
+     {
+@@ -1208,6 +1227,7 @@ public class GameManager : MonoBehaviour
+             LastDamage = $"R{RoundNumber}, {user.Name} 위험 채권, 잔고 −{bondLose}";   // 결과 화면 결정타·원인
+             audioManager.PlayImpact();
+             ui.FlashDamage(user == Player);
++            MarkGameEnd();   // qa 151: 아이템으로 파산해도 플레이 타임이 그 순간 멈추게
+         }
+         LastResult = $"{user.Name}: {ItemName(ItemType.Bailout)} → {(LastBondWon ? "성공" : "실패")} {LastBondText}";
+         if (user == Player) PlayerBondCount++;
+@@ -1288,7 +1308,7 @@ public class GameManager : MonoBehaviour
+         }
+ 
+         // 한 판이 끝난 순간의 시간을 남긴다(결과 화면 시간이 계속 늘지 않게).
+-        if (IsGameOver && gameEndTime < 0f) gameEndTime = Time.time;
++        MarkGameEnd();
+ 
+         IsRevealing = false;
+         audioManager.SetRevealDuck(false);
+@@ -1423,10 +1443,16 @@ public class GameManager : MonoBehaviour
+             Player.TakeDamage(Player.Balance - 1);
+             ResolveBuy(Candle.Down);       // 내 매수 + 하락 = "하하." + 웃음 → 내 잔고 0
+         }
+-        if (gameEndTime < 0f) gameEndTime = Time.time;   // 결과 화면 플레이 타임이 멈추게(RevealRoutine과 같음)
++        MarkGameEnd();   // 결과 화면 플레이 타임이 멈추게(RevealRoutine과 같음)
+         ui.Refresh(this);
+     }
+ 
++    // qa 151: 한 판이 끝났으면 그 순간을 한 번만 남긴다(캔들·위험 채권·개발용 F9/F10이 같이 씀)
++    void MarkGameEnd()
++    {
++        if (IsGameOver && gameEndTime < 0f) gameEndTime = Time.time;
++    }
++
+     // 기록: 지금까지 가장 높았던 레버리지
+     void RecordLeverage()
+     {
+@@ -1466,6 +1492,7 @@ public class GameManager : MonoBehaviour
+     void Reload()
+     {
+         LastFillWasRoundStart = false;
++        LastFillByPlayerRumor = false;   // qa 151: 찌라시면 UseRumor가 다시 켬
+         deck.Fill();
+         GiveItems();
+         audioManager.PlayShuffle();
+diff --git a/Assets/_Project/Scripts/ItemCloseupPanel.cs b/Assets/_Project/Scripts/ItemCloseupPanel.cs
+index 2db8188..ea49dda 100644
+--- a/Assets/_Project/Scripts/ItemCloseupPanel.cs
++++ b/Assets/_Project/Scripts/ItemCloseupPanel.cs
+@@ -121,6 +121,11 @@ public class ItemCloseupPanel : MonoBehaviour
+         {
+             description += "\n(잔고가 가득이라 못 쓴다)";
+         }
++        // qa 151: 적대적 인수도 못 쓰는 까닭을 알려 줌(전엔 "사용"을 눌러도 말없이 목록으로 돌아감)
++        if (item == ItemType.Takeover && !game.CanStartTakeover && !game.IsViewingClownPhone)
++        {
++            description += "\n(가져와 쓸 아이템이 없다)";
++        }
+         descriptionText.text = description;
+     }
+ }
+diff --git a/Assets/_Project/Scripts/LotteryPopupView.cs b/Assets/_Project/Scripts/LotteryPopupView.cs
+index b887e4d..dcad8a7 100644
+--- a/Assets/_Project/Scripts/LotteryPopupView.cs
++++ b/Assets/_Project/Scripts/LotteryPopupView.cs
+@@ -44,8 +44,9 @@ public class LotteryPopupView : MonoBehaviour
+     }
+ 
+     int lastTakeoverCount;   // takeover 126
++    int lastRumorCount;      // qa 151
+ 
+-    void Start() { lastCount = game.PlayerLotteryCount; lastFlipCount = game.PlayerFlipCount; lastBondCount = game.PlayerBondCount; lastTakeoverCount = game.PlayerTakeoverCount; }
++    void Start() { lastRumorCount = game.PlayerRumorCount; lastCount = game.PlayerLotteryCount; lastFlipCount = game.PlayerFlipCount; lastBondCount = game.PlayerBondCount; lastTakeoverCount = game.PlayerTakeoverCount; }
+ 
+     // takeover 126 Q9: 적대적 인수로 쓴 복권·위험 채권·작전은 그 판 제목 앞에 "인수 · "
+     string Title(string name) => game.PlayerUsedByTakeover ? "인수 · " + name : name;
+@@ -66,6 +67,13 @@ public class LotteryPopupView : MonoBehaviour
+             StartCoroutine(ShowFlip());
+             return;
+         }
++        if (game.PlayerRumorCount != lastRumorCount)   // qa 151: 찌라시도 같은 판으로(앞 캔들과 같은 방향이면 모니터가 그대로라 결과를 알 수 없었음)
++        {
++            lastRumorCount = game.PlayerRumorCount;
++            StopAllCoroutines();
++            StartCoroutine(ShowRumor());
++            return;
++        }
+         if (game.PlayerLotteryCount != lastCount)
+         {
+             lastCount = game.PlayerLotteryCount;
+@@ -78,7 +86,7 @@ public class LotteryPopupView : MonoBehaviour
+         {
+             lastTakeoverCount = game.PlayerTakeoverCount;
+             ItemType t = game.LastTakeoverItem;
+-            if (t == ItemType.Lottery || t == ItemType.Bailout || t == ItemType.Flip) return;
++            if (t == ItemType.Lottery || t == ItemType.Bailout || t == ItemType.Flip || t == ItemType.Rumor) return;
+             StopAllCoroutines();
+             StartCoroutine(ShowTakeover(t));
+         }
+@@ -110,6 +118,19 @@ public class LotteryPopupView : MonoBehaviour
+         root.SetActive(false);
+     }
+ 
++    // qa 151: "찌라시 / 하락 캔들을 버렸다". 작전 판과 같은 색·소리
++    IEnumerator ShowRumor()
++    {
++        if (titleText != null) titleText.text = Title("찌라시");
++        resultText.text = game.LastRumorText;
++        resultText.color = winColor;
++        audioManager.PlayVoice(soundVolume, winPitch);
++        root.SetActive(true);
++        yield return Pop();
++        yield return new WaitForSeconds(showSeconds - popSeconds);
++        root.SetActive(false);
++    }
++
+     // risk-bond 121: "위험 채권 / 잔고 +2"(성공 = 금색·높은 소리) 또는 "잔고 −1"(실패 = 회색·낮은 소리), 내 잔고 줄을 금색 틀로 반짝임
+     IEnumerator ShowBond()
+     {
+diff --git a/Assets/_Project/Scripts/MusicPlayer.cs b/Assets/_Project/Scripts/MusicPlayer.cs
+index 09d68a5..05f07f5 100644
+--- a/Assets/_Project/Scripts/MusicPlayer.cs
++++ b/Assets/_Project/Scripts/MusicPlayer.cs
+@@ -67,6 +67,7 @@ public class MusicPlayer : MonoBehaviour
+         defeatTarget = 0f;
+         defeatAmount = 0f;
+         ApplyDefeat();
++        SetDuck(1f);   // qa 151: 승리 연출이 줄인 음악(35%)이 타이틀·다음 판까지 남지 않게
+     }
+ 
+     // polish-fx 129: 패배 화면이 켜지면 true, 꺼지면 false. 실제 세기는 Update에서 defeatFadeSeconds에 걸쳐 바뀜
+diff --git a/Assets/_Project/Scripts/PlayerInputHandler.cs b/Assets/_Project/Scripts/PlayerInputHandler.cs
+index 85a79bc..96a857b 100644
+--- a/Assets/_Project/Scripts/PlayerInputHandler.cs
++++ b/Assets/_Project/Scripts/PlayerInputHandler.cs
+@@ -107,6 +107,8 @@ public class PlayerInputHandler : MonoBehaviour
+     // input-consistency 125 C: ↑↓·W/S는 입력 파일에 동작이 없어(게임에선 안 씀) 폰 목록일 때만 직접 읽는다
+     void Update()
+     {
++        // qa 151: 결과 화면 앞 연출은 클릭으로도 건너뜀(result-fx Spec: Space·클릭·Esc)
++        if (game.IsEnding && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) game.Execute();
+         Keyboard kb = Keyboard.current;
+         // more-items 127 Q7: 5~8 키 = 5~8번 칸(2·3라운드 칸이 8개). 1~4는 입력 파일 동작(Item1~4) 그대로
+         if (kb != null)
+diff --git a/Assets/_Project/Scripts/ResultPanel.cs b/Assets/_Project/Scripts/ResultPanel.cs
+index a48d8b0..ecd2f27 100644
+--- a/Assets/_Project/Scripts/ResultPanel.cs
++++ b/Assets/_Project/Scripts/ResultPanel.cs
+@@ -126,15 +126,16 @@ public class ResultPanel : MonoBehaviour
+     int highlighted = -1;
+     bool wasOver;          // 지난 Refresh 때 결과 화면이 켜져 있었나
+     bool wasSurvived;      // 120: 켜질 때 어느 화면(버튼 묶음)이었나
++    bool wasEnding;        // qa 151: 지난 Refresh 때 연출 중이었나
+     float shownAt;         // 125 B: 결과 화면이 켜진 시각
+     [SerializeField] float keyDelay = 0.4f;   // 125 B: 마지막 행동의 Space를 연타하다 바로 다시하기가 눌리지 않게
+ 
+     void Awake()
+     {
+         retryButton.onClick.AddListener(Retry);   // polish-fx 130: 어두워짐 → 다시 시작 → 밝아짐
+-        titleButton.onClick.AddListener(() => game.GoToTitle());
++        titleButton.onClick.AddListener(ToTitle);
+         if (gameOverRetry != null) gameOverRetry.onClick.AddListener(Retry);   // 120 / polish-fx 130
+-        if (gameOverTitle != null) gameOverTitle.onClick.AddListener(() => game.GoToTitle());
++        if (gameOverTitle != null) gameOverTitle.onClick.AddListener(ToTitle);
+         Canvas canvas = GetComponentInParent<Canvas>();
+         uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+         UseButtons(retryButton, titleButton);
+@@ -179,8 +180,17 @@ public class ResultPanel : MonoBehaviour
+     Image retryCover;
+     bool retrying;   // 전환 중 = 다시 눌러도 한 번만
+ 
++    // qa 151: 연출 중이거나 막 끝났으면(keyDelay) 버튼을 받지 않음 — 건너뛰려던 더블클릭·연타가 바로 다시하기가 되지 않게
++    bool TooEarly => game == null || game.IsEnding || Time.unscaledTime - shownAt < keyDelay;
++
++    void ToTitle()
++    {
++        if (!TooEarly) game.GoToTitle();
++    }
++
+     void Retry()
+     {
++        if (TooEarly) return;
+         if (retrying || game == null || !game.IsGameOver) return;
+         StartCoroutine(RetryRoutine());
+     }
+@@ -290,6 +300,8 @@ public class ResultPanel : MonoBehaviour
+             SetHighlight(0);   // 94: 막 켜졌을 때는 "다시하기" 강조
+             shownAt = Time.unscaledTime;   // 125 B: 켜진 직후 키 입력은 잠깐 무시
+         }
++        if (wasEnding && !game.IsEnding) shownAt = Time.unscaledTime;   // qa 151: 연출이 끝난 순간부터 다시 셈
++        wasEnding = game.IsEnding;
+         wasShowing = showing;
+         wasSurvived = survived;
+         if (!showing) return;
+diff --git a/Assets/_Project/Scripts/TerminalView.cs b/Assets/_Project/Scripts/TerminalView.cs
+index b682836..b01e49c 100644
+--- a/Assets/_Project/Scripts/TerminalView.cs
++++ b/Assets/_Project/Scripts/TerminalView.cs
+@@ -28,6 +28,7 @@ public class TerminalView : MonoBehaviour
+     Coroutine flashRoutine;
+ 
+     bool wasRevealing;
++    int lastRumorCount;   // qa 151
+     Coroutine drawRoutine;
+ 
+     public void Refresh(GameManager game)
+@@ -52,13 +53,15 @@ public class TerminalView : MonoBehaviour
+             drawRoutine = null;
+             ShowCandle(shownCandle, game.ShownCandle, 1f, shownUpSprite, shownDownSprite);
+             // stock-screen 47: 공개가 끝나는 순간 = 결과로 굳는 순간 → 한 번 번쩍(그리기 코루틴과 따로라 위에서 멈춰도 안 끊김)
+-            if (wasRevealing && game.ShownCandle.HasValue)
++            // qa 151: 찌라시로 버린 캔들도 번쩍(내 것·광대 것 모두)
++            if ((wasRevealing || game.RumorCount != lastRumorCount) && game.ShownCandle.HasValue)
+             {
+                 if (flashRoutine != null) StopCoroutine(flashRoutine);
+                 flashRoutine = StartCoroutine(Flash(game.ShownCandle.Value));
+             }
+         }
+         wasRevealing = game.IsRevealing;
++        lastRumorCount = game.RumorCount;
+ 
+         // 차트 분석: 알면 ? 대신 그 캔들
+         ShowCandle(knownCandle, game.PlayerKnownNext, 1f, upSprite, downSprite);
+diff --git a/Assets/_Project/Scripts/UIManager.cs b/Assets/_Project/Scripts/UIManager.cs
+index acaba20..02fe5bb 100644
+--- a/Assets/_Project/Scripts/UIManager.cs
++++ b/Assets/_Project/Scripts/UIManager.cs
+@@ -242,7 +242,7 @@ public class UIManager : MonoBehaviour
+         // 아이템 확인 중: 이름·설명·조작 안내
+         if (game.IsConfirming)
+         {
+-            ItemType item = game.Player.Items[game.ConfirmingSlot];
++            ItemType item = game.PhoneItems[game.ConfirmingSlot];   // qa 151: 광대 폰을 볼 땐 광대 목록(내 목록을 읽으면 칸이 모자라 오류)
+             message += $"\n확인: {game.ItemName(item)} — {game.ItemDescription(item)} / Space 사용, Esc 취소";
+ 
+             // 거래 정지는 상대가 이미 정지면 쓸 수 없다고 미리 알려 준다.

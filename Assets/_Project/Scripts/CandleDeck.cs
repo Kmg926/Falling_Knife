@@ -60,7 +60,8 @@ public class CandleDeck : MonoBehaviour
         Recount();
         JustFilled = true;                                                              // ← 25 추가
         FillCount++;
-        Debug.Log("덱 순서(위→아래): " + string.Join(" ", cards));
+        // qa 151: 최종 빌드에선 적지 않음 — 로그 파일(Player.log)을 열면 다음 캔들을 모두 알 수 있었음(F1·F9와 같은 조건)
+        if (Debug.isDebugBuild) Debug.Log("덱 순서(위→아래): " + string.Join(" ", cards));
     }
 
     // 맨 위 한 장을 꺼내 공개한다. 비어 있을 때 부르면 안 된다(IsEmpty 먼저 확인).

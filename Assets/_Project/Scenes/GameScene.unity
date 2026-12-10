@@ -4470,7 +4470,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
   m_FirstSelected: {fileID: 0}
-  m_sendNavigationEvents: 1
+  m_sendNavigationEvents: 0
   m_DragThreshold: 10
 --- !u!4 &379136757
 Transform:
@@ -17329,7 +17329,7 @@ MonoBehaviour:
   sellButton: {fileID: 1665970876}
   phoneButton: {fileID: 803721163}
   firstSlot: {fileID: 1259023120}
-  useButton: {fileID: 463756915}
+  useButton: {fileID: 349734210}
   leverageArea: {fileID: 1424788827}
   myBalanceArea: {fileID: 1015401580}
   clownBalanceArea: {fileID: 1804819332}
@@ -22431,6 +22431,7 @@ MonoBehaviour:
   holdStart: 0.9
   holdReload: 0.6
   gatherSeconds: 0.4
+  rumorDelay: 1.5
 --- !u!114 &1887937190
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25025,6 +25026,7 @@ MonoBehaviour:
   bondWinChance: 0.5
   bondWin: 2
   bondLose: 1
+  clearKeyDelay: 0.8
 --- !u!4 &2083682520
 Transform:
   m_ObjectHideFlags: 0

@@ -104,7 +104,7 @@ public class PausePanel : MonoBehaviour
         {
             if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) SetHighlight((highlighted - 1 + buttons.Length) % buttons.Length);
             else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) SetHighlight((highlighted + 1) % buttons.Length);
-            else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { Activate(highlighted); return; }
+            else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { Activate(highlighted); return; }
         }
 
         if (mouse == null) return;

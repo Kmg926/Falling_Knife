@@ -224,8 +224,8 @@ public class TutorialGuide : MonoBehaviour
         yield return Act(Task.Trade, PlayerAction.Buy, 1);
         yield return Talk("올랐군.");
         yield return Look(leverageArea, $"레버리지 {game.Leverage.Value} · 잔고 −{1 + game.Leverage.Value}");
-        // 사용자: 피해를 수식(1 + 레버리지)으로 말하지 않기 → 레버리지 상자의 "다음 피해"를 가리키고 "판이 커진다"로
-        yield return Talk("오를 때마다 레버리지가 쌓인다. 저 <color=#D9B45A>다음 피해</color>가 하락일 때 입는 손해다.",
+        // 사용자: 피해를 수식(1 + 레버리지)으로 말하지 않기 → 레버리지 상자의 "잔고 −N"을 가리키고 "판이 커진다"로
+        yield return Talk($"오를 때마다 레버리지가 쌓인다. 하락하면 저기 적힌 <color=#D9B45A>잔고 −{1 + game.Leverage.Value}</color>만큼 잃는다.",
                           "아직 네 차례다. 한 번 더 <color=#D9B45A>매수</color>해 봐.");
 
         Step = 3;
@@ -272,11 +272,13 @@ public class TutorialGuide : MonoBehaviour
         yield return Talk("내 잔고가 바닥났다. 상대 잔고를 0으로 만들면 이긴다. 진짜 판은 3라운드다.");
 
         Step = 10;
-        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 지금은 4개까지, 2·3라운드엔 8개까지.",   // rules-card 106
+        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 최대 4개.",   // rules-card 106
+                          "2·3라운드는 4~8개로 시작하고, 8개까지 들 수 있다.",   // qa 152: more-items 127 값
                           "아이템은 더 있다. <color=#D9B45A>찌라시</color>는 다음 캔들을 모두에게 보여 주고 버린다.",
                           "<color=#D9B45A>거래 정지</color>는 상대 차례를 한 번 건너뛰게 한다.",
                           "<color=#D9B45A>복권</color>은 운에 맡기는 보상. <color=#D9B45A>배당금</color>은 잔고를 되찾고, <color=#D9B45A>위험 채권</color>은 반반 도박이다.",   // risk-bond 121
                           "<color=#D9B45A>작전</color>은 다음 캔들을 뒤집는다. 하락은 상승으로, 상승은 하락으로.",   // flip-item 101
+                          "<color=#D9B45A>적대적 인수</color>는 상대 아이템 하나를 빼앗아 바로 쓴다.",   // qa 152: takeover 126
                           "자세한 건 폰에서 아이템을 고르면 나온다.");
 
         Step = 11;
@@ -494,12 +496,19 @@ public class TutorialGuide : MonoBehaviour
     {
         if (!IsActive) return;
         UpdateTask();
-        if (!talking || game.IsPaused) return;
+        // qa 152: 일시정지 메뉴를 고른 키·클릭을 뗄 때까지 받지 않음 — "계속"을 누른 Space가 대사까지 넘기지 않게
+        if (game.IsPaused) { waitRelease = true; holdTime = 0f; return; }
 
         Keyboard kb = Keyboard.current;
         Mouse mouse = Mouse.current;
+        if (waitRelease)
+        {
+            if ((kb != null && (kb.spaceKey.isPressed || kb.enterKey.isPressed || kb.numpadEnterKey.isPressed)) || (mouse != null && mouse.leftButton.isPressed)) return;
+            waitRelease = false;
+        }
+        if (!talking) return;
         if (simulateAdvance || autoAdvance) { simulateAdvance = false; advance = true; }
-        if ((kb != null && kb.enterKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame && !IsChoosing))
+        if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame && !IsChoosing))
             advance = true;
 
         // Space: 짧게 = 다음 줄, 1초 꾹 = 건너뛰기(→ 타이틀). 시작 스토리와 같은 표시
@@ -528,6 +537,7 @@ public class TutorialGuide : MonoBehaviour
         }
     }
 
+    bool waitRelease;   // qa 152: 일시정지에서 막 돌아옴
     bool spaceTap;   // 이번 프레임 Space 짧게 → 끝 선택 결정에 씀(코루틴이 같은 프레임에 읽음)
     void LateUpdate() { spaceTap = false; }
 
@@ -561,7 +571,7 @@ public class TutorialGuide : MonoBehaviour
             {
                 if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Pick(0);
                 else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Pick(1);
-                else if (spaceTap || kb.enterKey.wasPressedThisFrame) confirmed = true;
+                else if (spaceTap || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) confirmed = true;
             }
             yield return null;
         }

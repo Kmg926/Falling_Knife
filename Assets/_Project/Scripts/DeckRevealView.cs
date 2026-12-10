@@ -24,6 +24,8 @@ public class DeckRevealView : MonoBehaviour
     [SerializeField] float holdReload = 0.2f;
     [SerializeField] float gatherSeconds = 0.25f;
 
+    [SerializeField] float rumorDelay = 1.5f;      // qa 151: 내 찌라시로 덱이 비었을 때, 찌라시 결과 판(LotteryPopupView 1.5초)이 끝난 뒤 시작
+
     const int Spacing = 10;                        // 캔들 간격(도트)
     readonly List<Image> candles = new List<Image>();
     int lastFillCount = -1;
@@ -45,6 +47,11 @@ public class DeckRevealView : MonoBehaviour
     IEnumerator Present(int down, int up, bool roundStart)
     {
         game.BeginPresentation();
+        if (game.LastFillByPlayerRumor)
+        {
+            yield return Wait(rumorDelay);
+            if (Skipped()) { Finish(); yield break; }
+        }
         root.SetActive(true);
         Clear();
 

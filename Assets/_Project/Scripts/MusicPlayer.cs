@@ -67,6 +67,7 @@ public class MusicPlayer : MonoBehaviour
         defeatTarget = 0f;
         defeatAmount = 0f;
         ApplyDefeat();
+        SetDuck(1f);   // qa 151: 승리 연출이 줄인 음악(35%)이 타이틀·다음 판까지 남지 않게
     }
 
     // polish-fx 129: 패배 화면이 켜지면 true, 꺼지면 false. 실제 세기는 Update에서 defeatFadeSeconds에 걸쳐 바뀜

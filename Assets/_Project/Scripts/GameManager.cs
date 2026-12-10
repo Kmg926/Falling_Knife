@@ -130,6 +130,8 @@ public class GameManager : MonoBehaviour
     public bool SkipRequested { get; private set; }
     // 마지막으로 덱을 채운 게 라운드 시작이었나(true) 재장전이었나(false) → 연출 길이(1.5초 / 1.0초)
     public bool LastFillWasRoundStart { get; private set; }
+    // qa 151: 마지막으로 덱을 채운 게 내 찌라시 때문이었나 → 덱 공개 연출이 찌라시 결과 판을 기다림
+    public bool LastFillByPlayerRumor { get; private set; }
 
     public void BeginPresentation()
     {
@@ -418,6 +420,7 @@ public class GameManager : MonoBehaviour
         ShownCandle = null;                                                            // ← 25 추가
         deck.SetComposition(config.minCards, config.maxCards, config.fixedOrder);
         LastFillWasRoundStart = true;
+        LastFillByPlayerRumor = false;   // qa 151
         deck.Fill();
         GiveItems();
         ui.Refresh(this);
@@ -462,6 +465,7 @@ public class GameManager : MonoBehaviour
 
         if (IsRoundCleared)
         {
+            if (Time.time - roundClearTime < clearKeyDelay) return;   // qa 152: 막타의 Space를 연타해도 클리어 판을 볼 수 있게
             NextRound();
             return;
         }
@@ -862,6 +866,9 @@ public class GameManager : MonoBehaviour
     public bool CanTakeSlot(int slot) =>
         IsTakingOver && slot >= 0 && slot < Clown.Items.Count && CanUseNow(Player, Clown.Items[slot], Clown.Items, slot);
 
+    // qa 151: 지금 내 적대적 인수를 쓸 수 있나(상세 화면의 "못 쓴다" 안내)
+    public bool CanStartTakeover => FirstTakeable(Player) >= 0;
+
     // 광대 폰에서 처음으로 고를 수 있는 칸(없으면 -1)
     int FirstTakeable(Participant user)
     {
@@ -977,12 +984,25 @@ public class GameManager : MonoBehaviour
         Candle top = DrawTop();
         ShownCandle = top;                                                             // ← 25 추가
         LastResult = $"{user.Name}: 찌라시 → 다음 캔들은 {CandleName(top)} (버림)";
+        RumorCount++;
+        if (user == Player)
+        {
+            LastRumorText = $"{CandleName(top)} 캔들을 버렸다";
+            PlayerRumorCount++;
+        }
 
         if (deck.IsEmpty)
         {
             Reload();
+            LastFillByPlayerRumor = user == Player;
         }
     }
+
+    // qa 151: 내가 찌라시를 쓸 때마다 +1(결과 판 신호)과 그 한 줄. 판정에는 쓰지 않는다
+    public int PlayerRumorCount { get; private set; }
+    // 누가 쓰든 +1 → 모니터가 버린 캔들을 한 번 번쩍임(앞 캔들과 같은 방향이어도 새로 나온 걸 알게)
+    public int RumorCount { get; private set; }
+    public string LastRumorText { get; private set; } = "";
 
     // 차트 분석: 다음 캔들을 쓴 사람만 안다. 덱은 그대로, 차례도 그대로.
     void UseChartAnalysis(Participant user)
@@ -1208,6 +1228,7 @@ public class GameManager : MonoBehaviour
             LastDamage = $"R{RoundNumber}, {user.Name} 위험 채권, 잔고 −{bondLose}";   // 결과 화면 결정타·원인
             audioManager.PlayImpact();
             ui.FlashDamage(user == Player);
+            MarkGameEnd();   // qa 151: 아이템으로 파산해도 플레이 타임이 그 순간 멈추게
         }
         LastResult = $"{user.Name}: {ItemName(ItemType.Bailout)} → {(LastBondWon ? "성공" : "실패")} {LastBondText}";
         if (user == Player) PlayerBondCount++;
@@ -1288,7 +1309,7 @@ public class GameManager : MonoBehaviour
         }
 
         // 한 판이 끝난 순간의 시간을 남긴다(결과 화면 시간이 계속 늘지 않게).
-        if (IsGameOver && gameEndTime < 0f) gameEndTime = Time.time;
+        MarkGameEnd();
 
         IsRevealing = false;
         audioManager.SetRevealDuck(false);
@@ -1423,9 +1444,20 @@ public class GameManager : MonoBehaviour
             Player.TakeDamage(Player.Balance - 1);
             ResolveBuy(Candle.Down);       // 내 매수 + 하락 = "하하." + 웃음 → 내 잔고 0
         }
-        if (gameEndTime < 0f) gameEndTime = Time.time;   // 결과 화면 플레이 타임이 멈추게(RevealRoutine과 같음)
+        MarkGameEnd();   // 결과 화면 플레이 타임이 멈추게(RevealRoutine과 같음)
         ui.Refresh(this);
     }
+
+    // qa 151: 한 판이 끝났으면 그 순간을 한 번만 남긴다(캔들·위험 채권·개발용 F9/F10이 같이 씀)
+    void MarkGameEnd()
+    {
+        if (IsGameOver && gameEndTime < 0f) gameEndTime = Time.time;
+        if (IsRoundCleared) roundClearTime = Time.time;   // qa 152: 클리어 판이 뜬 시각
+    }
+
+    [Header("qa 152: 라운드 클리어 판이 뜬 뒤 Space를 무시하는 시간")]
+    [SerializeField] float clearKeyDelay = 0.8f;
+    float roundClearTime = -1f;
 
     // 기록: 지금까지 가장 높았던 레버리지
     void RecordLeverage()
@@ -1466,6 +1498,7 @@ public class GameManager : MonoBehaviour
     void Reload()
     {
         LastFillWasRoundStart = false;
+        LastFillByPlayerRumor = false;   // qa 151: 찌라시면 UseRumor가 다시 켬
         deck.Fill();
         GiveItems();
         audioManager.PlayShuffle();

@@ -25,6 +25,7 @@ public class SettingsPanel : MonoBehaviour
     public bool CloseClicked { get; private set; }
 
     Camera uiCamera;   // 마우스가 어느 줄 위인지 잴 때(HUD·타이틀 Canvas는 Screen Space - Camera)
+    bool wasFullscreen;   // qa 152: 지난번에 본 실제 창 상태
     int dragRow = -1;  // 95: 음량 막대를 누른 채 끄는 중인 줄(0 전체 소리, 1 효과음, 2 음악, -1 = 아님)
     bool wasDown = true;  // 96: 지난번 왼쪽 버튼 상태. 처음은 "눌려 있었음"으로 → 창을 연 그 클릭이 바로 값을 바꾸지 않게
 
@@ -38,6 +39,8 @@ public class SettingsPanel : MonoBehaviour
     public void Begin()
     {
         Row = 0;
+        GameSettings.SyncFullscreen();   // qa 152: Alt+Enter로 바뀌었을 수 있음
+        wasFullscreen = Screen.fullScreen;
         dragRow = -1;
         wasDown = true;   // 96: 창을 연 클릭(톱니·메뉴)을 떼기 전엔 누름으로 치지 않음
         CloseClicked = false;
@@ -59,6 +62,13 @@ public class SettingsPanel : MonoBehaviour
     public void HandleInput(Keyboard kb, Mouse mouse)
     {
         CloseClicked = false;
+        // qa 152: 창이 열린 채 Alt+Enter를 눌러도 표시가 따라감
+        if (Screen.fullScreen != wasFullscreen)
+        {
+            wasFullscreen = Screen.fullScreen;
+            GameSettings.SyncFullscreen();
+            Show();
+        }
         if (mouse != null)
         {
             Vector2 pos = mouse.position.ReadValue();
@@ -96,7 +106,7 @@ public class SettingsPanel : MonoBehaviour
         if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Move(-1);
         else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Move(1);
         else if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) Change(-1);
-        else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Change(1);
+        else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Change(1);
     }
 
     // 줄 위·아래(끝에서 돎)

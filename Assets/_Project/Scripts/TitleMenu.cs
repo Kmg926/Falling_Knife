@@ -61,7 +61,7 @@ public class TitleMenu : MonoBehaviour
     [SerializeField, TextArea(3, 5)] string rulesScreenNotesText =
         "<color=#D9B45A>목표</color>  상대 잔고를 0으로. 내 잔고가 0이면 패배\n" +
         "<color=#D9B45A>Space·Enter·클릭</color> 열기·실행   <color=#D9B45A>← →</color> 매수·매도\n" +
-        "<color=#D9B45A>폰·1~4</color> 아이템   <color=#D9B45A>Esc·우클릭</color> 닫기   <color=#D9B45A>Esc</color> 일시정지";
+        "<color=#D9B45A>폰·1~8</color> 아이템   <color=#D9B45A>Esc·우클릭</color> 닫기   <color=#D9B45A>Esc</color> 일시정지";
 
     [Header("규칙 2쪽 · 행동")]
     [SerializeField, TextArea(8, 12)] string rulesActions =
@@ -73,7 +73,7 @@ public class TitleMenu : MonoBehaviour
         "매도<pos=20%><color=#E46A58>▼ 하락</color><pos=40%><color=#E46A58>상대 잔고가 감소</color>\n" +
         "매도<pos=20%><color=#6CC27F>▲ 상승</color><pos=40%>변화 없음\n" +
         "<color=#D9B45A>레버리지</color>가 쌓일수록 잔고가 더 많이 감소한다(최대 3).\n" +   // text-consistency 128
-        "잔고가 감소하거나 라운드가 바뀌면 레버리지는 0.\n" +
+        "캔들로 잔고가 감소하거나 새 라운드면 레버리지는 0.\n" +
         "<color=#D9B45A>덱</color> 개수는 채울 때만 보인다. 남은 수는 직접 센다.";
     [SerializeField, TextArea(1, 2)] string rulesActionsFooter =
         "\"한 번 더\"가 아니면 차례가 상대에게 넘어간다.";
@@ -153,7 +153,7 @@ public class TitleMenu : MonoBehaviour
             // input-consistency 125 A: 규칙·크레딧은 같은 쪽 넘기기(UpdatePager)
             if (Open == Panel.Credits) { UpdatePager(kb, mouse, TurnCredits); return; }
             if (Open == Panel.Rules) UpdatePager(kb, mouse, Turn);
-            else if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
+            else if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
                 Back();
             return;
         }

@@ -121,6 +121,11 @@ public class ItemCloseupPanel : MonoBehaviour
         {
             description += "\n(잔고가 가득이라 못 쓴다)";
         }
+        // qa 151: 적대적 인수도 못 쓰는 까닭을 알려 줌(전엔 "사용"을 눌러도 말없이 목록으로 돌아감)
+        if (item == ItemType.Takeover && !game.CanStartTakeover && !game.IsViewingClownPhone)
+        {
+            description += "\n(가져와 쓸 아이템이 없다)";
+        }
         descriptionText.text = description;
     }
 }

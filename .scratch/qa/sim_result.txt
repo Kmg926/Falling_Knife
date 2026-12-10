@@ -1,0 +1,39 @@
+games per row: 20000
+
+[1] win rate by player model (each round measured alone; 'game' = 3 in a row, played through)
+player             R1     R2     R3   game  full-game minutes of WINS p10/p50/p90
+random          18.4%  17.3%  15.2%   0.5%  3.9/5.0/6.6
+always buy       1.6%   3.0%   0.8%   0.0%  4.5/4.5/4.5
+always sell     30.9%  25.4%  26.8%   2.1%  4.1/5.1/6.2
+count, no item  29.0%  24.4%  24.9%   1.9%  3.8/4.7/5.8
+no counting     31.9%  36.5%  36.4%   4.3%  4.9/6.2/7.6
+clown mirror    50.2%  51.8%  51.2%  13.8%  4.9/6.3/7.8
+counting        53.6%  59.1%  62.6%  19.6%  4.8/6.0/7.3
+count+combo     54.3%  59.8%  65.7%  20.9%  4.6/5.8/7.0
+
+[2] first move (mirror vs mirror, player win rate)
+ first = P ['49.3%', '52.0%', '51.3%']
+ first = C ['49.7%', '48.4%', '48.6%']
+
+[3] clown flipping a known Down (current rule) vs selling it: player 'counting' win rate
+  current       ['53.9%', '58.4%', '62.8%']
+  sell instead  ['52.9%', '59.3%', '61.2%']
+  clown flips a known Down, leverage at that moment: {0: '50%', 1: '21%', 2: '12%', 3: '17%'} per game 0.61
+
+[4] per-round time (min) p10/p50/p90, player 'counting', human time assumed 4.0 s
+  R1: 0.9/1.4/2.1  reached by 100%
+  R2: 1.1/1.7/2.5  reached by 54%
+  R3: 2.0/2.8/3.7  reached by 32%
+
+[5] waiting: longest stretch without player input per round, and clown item chain
+  R1: longest wait p50/p90 = 18.4/34.8 s, item chain p50/p90 = 2/3, reloads mean 2.3, trades mean 12.3, clown lost grants 0.38, clown unused items 1.84
+      unused: {'flip': '26%', 'lottery': '25%', 'rumor': '17%', 'dividend': '9%', 'chart': '7%', 'bond': '6%', 'takeover': '6%', 'halt': '4%'}
+  R2: longest wait p50/p90 = 27.6/51.2 s, item chain p50/p90 = 3/6, reloads mean 2.5, trades mean 12.1, clown lost grants 0.36, clown unused items 3.27
+      unused: {'lottery': '31%', 'flip': '23%', 'rumor': '21%', 'chart': '7%', 'dividend': '6%', 'bond': '4%', 'takeover': '4%', 'halt': '4%'}
+  R3: longest wait p50/p90 = 32.0/55.2 s, item chain p50/p90 = 3/6, reloads mean 4.6, trades mean 20.8, clown lost grants 0.68, clown unused items 3.68
+      unused: {'lottery': '41%', 'flip': '27%', 'rumor': '16%', 'chart': '5%', 'dividend': '5%', 'bond': '3%', 'takeover': '1%', 'halt': '1%'}
+
+[6] hit size distribution: {1: '53%', 2: '21%', 3: '11%', 4: '15%'}
+
+[7] share of fills that are decided from the start
+   {'2 cards': '14%', 'ratio<=25% or >=75%': '35%'}

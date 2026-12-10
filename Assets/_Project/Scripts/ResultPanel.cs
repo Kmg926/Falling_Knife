@@ -126,15 +126,16 @@ public class ResultPanel : MonoBehaviour
     int highlighted = -1;
     bool wasOver;          // 지난 Refresh 때 결과 화면이 켜져 있었나
     bool wasSurvived;      // 120: 켜질 때 어느 화면(버튼 묶음)이었나
+    bool wasEnding;        // qa 151: 지난 Refresh 때 연출 중이었나
     float shownAt;         // 125 B: 결과 화면이 켜진 시각
     [SerializeField] float keyDelay = 0.4f;   // 125 B: 마지막 행동의 Space를 연타하다 바로 다시하기가 눌리지 않게
 
     void Awake()
     {
         retryButton.onClick.AddListener(Retry);   // polish-fx 130: 어두워짐 → 다시 시작 → 밝아짐
-        titleButton.onClick.AddListener(() => game.GoToTitle());
+        titleButton.onClick.AddListener(ToTitle);
         if (gameOverRetry != null) gameOverRetry.onClick.AddListener(Retry);   // 120 / polish-fx 130
-        if (gameOverTitle != null) gameOverTitle.onClick.AddListener(() => game.GoToTitle());
+        if (gameOverTitle != null) gameOverTitle.onClick.AddListener(ToTitle);
         Canvas canvas = GetComponentInParent<Canvas>();
         uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         UseButtons(retryButton, titleButton);
@@ -179,8 +180,17 @@ public class ResultPanel : MonoBehaviour
     Image retryCover;
     bool retrying;   // 전환 중 = 다시 눌러도 한 번만
 
+    // qa 151: 연출 중이거나 막 끝났으면(keyDelay) 버튼을 받지 않음 — 건너뛰려던 더블클릭·연타가 바로 다시하기가 되지 않게
+    bool TooEarly => game == null || game.IsEnding || Time.unscaledTime - shownAt < keyDelay;
+
+    void ToTitle()
+    {
+        if (!TooEarly) game.GoToTitle();
+    }
+
     void Retry()
     {
+        if (TooEarly) return;
         if (retrying || game == null || !game.IsGameOver) return;
         StartCoroutine(RetryRoutine());
     }
@@ -290,6 +300,8 @@ public class ResultPanel : MonoBehaviour
             SetHighlight(0);   // 94: 막 켜졌을 때는 "다시하기" 강조
             shownAt = Time.unscaledTime;   // 125 B: 켜진 직후 키 입력은 잠깐 무시
         }
+        if (wasEnding && !game.IsEnding) shownAt = Time.unscaledTime;   // qa 151: 연출이 끝난 순간부터 다시 셈
+        wasEnding = game.IsEnding;
         wasShowing = showing;
         wasSurvived = survived;
         if (!showing) return;

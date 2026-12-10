@@ -151,7 +151,7 @@ public class IntroStory : MonoBehaviour
         spaceTap = false;
         if (kb != null && kb.escapeKey.wasPressedThisFrame) skip = true;
         // 86: Enter·클릭은 누르는 순간 다음 줄(전과 같음). Space는 아래 UpdateHold에서 "뗄 때" 결정
-        if ((kb != null && kb.enterKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
+        if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
             advance = true;
         UpdateHold(kb);
         BobMark();
@@ -297,7 +297,7 @@ public class IntroStory : MonoBehaviour
             {
                 if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Pick(0);
                 else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Pick(1);
-                else if (spaceTap || kb.enterKey.wasPressedThisFrame) break;   // 86: Space는 짧게 눌렀다 뗄 때 결정(길게는 건너뛰기)
+                else if (spaceTap || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) break;   // 86: Space는 짧게 눌렀다 뗄 때 결정(길게는 건너뛰기)
             }
             yield return null;
         }

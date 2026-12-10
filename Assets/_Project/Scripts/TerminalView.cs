@@ -28,6 +28,7 @@ public class TerminalView : MonoBehaviour
     Coroutine flashRoutine;
 
     bool wasRevealing;
+    int lastRumorCount;   // qa 151
     Coroutine drawRoutine;
 
     public void Refresh(GameManager game)
@@ -52,13 +53,15 @@ public class TerminalView : MonoBehaviour
             drawRoutine = null;
             ShowCandle(shownCandle, game.ShownCandle, 1f, shownUpSprite, shownDownSprite);
             // stock-screen 47: 공개가 끝나는 순간 = 결과로 굳는 순간 → 한 번 번쩍(그리기 코루틴과 따로라 위에서 멈춰도 안 끊김)
-            if (wasRevealing && game.ShownCandle.HasValue)
+            // qa 151: 찌라시로 버린 캔들도 번쩍(내 것·광대 것 모두)
+            if ((wasRevealing || game.RumorCount != lastRumorCount) && game.ShownCandle.HasValue)
             {
                 if (flashRoutine != null) StopCoroutine(flashRoutine);
                 flashRoutine = StartCoroutine(Flash(game.ShownCandle.Value));
             }
         }
         wasRevealing = game.IsRevealing;
+        lastRumorCount = game.RumorCount;
 
         // 차트 분석: 알면 ? 대신 그 캔들
         ShowCandle(knownCandle, game.PlayerKnownNext, 1f, upSprite, downSprite);

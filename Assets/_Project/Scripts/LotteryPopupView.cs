@@ -44,8 +44,9 @@ public class LotteryPopupView : MonoBehaviour
     }
 
     int lastTakeoverCount;   // takeover 126
+    int lastRumorCount;      // qa 151
 
-    void Start() { lastCount = game.PlayerLotteryCount; lastFlipCount = game.PlayerFlipCount; lastBondCount = game.PlayerBondCount; lastTakeoverCount = game.PlayerTakeoverCount; }
+    void Start() { lastRumorCount = game.PlayerRumorCount; lastCount = game.PlayerLotteryCount; lastFlipCount = game.PlayerFlipCount; lastBondCount = game.PlayerBondCount; lastTakeoverCount = game.PlayerTakeoverCount; }
 
     // takeover 126 Q9: 적대적 인수로 쓴 복권·위험 채권·작전은 그 판 제목 앞에 "인수 · "
     string Title(string name) => game.PlayerUsedByTakeover ? "인수 · " + name : name;
@@ -66,6 +67,13 @@ public class LotteryPopupView : MonoBehaviour
             StartCoroutine(ShowFlip());
             return;
         }
+        if (game.PlayerRumorCount != lastRumorCount)   // qa 151: 찌라시도 같은 판으로(앞 캔들과 같은 방향이면 모니터가 그대로라 결과를 알 수 없었음)
+        {
+            lastRumorCount = game.PlayerRumorCount;
+            StopAllCoroutines();
+            StartCoroutine(ShowRumor());
+            return;
+        }
         if (game.PlayerLotteryCount != lastCount)
         {
             lastCount = game.PlayerLotteryCount;
@@ -78,7 +86,7 @@ public class LotteryPopupView : MonoBehaviour
         {
             lastTakeoverCount = game.PlayerTakeoverCount;
             ItemType t = game.LastTakeoverItem;
-            if (t == ItemType.Lottery || t == ItemType.Bailout || t == ItemType.Flip) return;
+            if (t == ItemType.Lottery || t == ItemType.Bailout || t == ItemType.Flip || t == ItemType.Rumor) return;
             StopAllCoroutines();
             StartCoroutine(ShowTakeover(t));
         }
@@ -102,6 +110,19 @@ public class LotteryPopupView : MonoBehaviour
     {
         if (titleText != null) titleText.text = Title("작전");
         resultText.text = game.LastFlipText;
+        resultText.color = winColor;
+        audioManager.PlayVoice(soundVolume, winPitch);
+        root.SetActive(true);
+        yield return Pop();
+        yield return new WaitForSeconds(showSeconds - popSeconds);
+        root.SetActive(false);
+    }
+
+    // qa 151: "찌라시 / 하락 캔들을 버렸다". 작전 판과 같은 색·소리
+    IEnumerator ShowRumor()
+    {
+        if (titleText != null) titleText.text = Title("찌라시");
+        resultText.text = game.LastRumorText;
         resultText.color = winColor;
         audioManager.PlayVoice(soundVolume, winPitch);
         root.SetActive(true);

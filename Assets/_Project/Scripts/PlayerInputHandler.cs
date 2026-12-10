@@ -107,6 +107,8 @@ public class PlayerInputHandler : MonoBehaviour
     // input-consistency 125 C: ↑↓·W/S는 입력 파일에 동작이 없어(게임에선 안 씀) 폰 목록일 때만 직접 읽는다
     void Update()
     {
+        // qa 151: 결과 화면 앞 연출은 클릭으로도 건너뜀(result-fx Spec: Space·클릭·Esc)
+        if (game.IsEnding && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) game.Execute();
         Keyboard kb = Keyboard.current;
         // more-items 127 Q7: 5~8 키 = 5~8번 칸(2·3라운드 칸이 8개). 1~4는 입력 파일 동작(Item1~4) 그대로
         if (kb != null)

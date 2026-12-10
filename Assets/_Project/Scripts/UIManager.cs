@@ -242,7 +242,7 @@ public class UIManager : MonoBehaviour
         // 아이템 확인 중: 이름·설명·조작 안내
         if (game.IsConfirming)
         {
-            ItemType item = game.Player.Items[game.ConfirmingSlot];
+            ItemType item = game.PhoneItems[game.ConfirmingSlot];   // qa 151: 광대 폰을 볼 땐 광대 목록(내 목록을 읽으면 칸이 모자라 오류)
             message += $"\n확인: {game.ItemName(item)} — {game.ItemDescription(item)} / Space 사용, Esc 취소";
 
             // 거래 정지는 상대가 이미 정지면 쓸 수 없다고 미리 알려 준다.

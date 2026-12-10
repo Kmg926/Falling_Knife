@@ -1,0 +1,282 @@
+--- a/Assets/_Project/Scripts/ActionButtonsView.cs
++++ b/Assets/_Project/Scripts/ActionButtonsView.cs
+@@ -76,6 +76,13 @@
+         wasRevealing = game.IsRevealing;
+     }
+ 
++    // qa 152: 실행하면 모니터가 닫히며 이 버튼들도 꺼져 Press가 중간에 멈춤 → 꺼질 때 제자리로
++    void OnDisable()
++    {
++        holdImage.rectTransform.anchoredPosition = holdHome;
++        sellImage.rectTransform.anchoredPosition = sellHome;
++    }
++
+     IEnumerator Press(RectTransform target, Vector2 home)
+     {
+         target.anchoredPosition = home + new Vector2(0f, -1f);
+--- a/Assets/_Project/Scripts/BalanceView.cs
++++ b/Assets/_Project/Scripts/BalanceView.cs
+@@ -63,6 +63,8 @@
+                 deltaText.color = flashDown ? downColor : upColor;
+             }
+         }
++        // qa 152: 새 라운드(새 Participant)면 지난 라운드의 깜빡임·"▼n"을 바로 끔
++        if (who != lastWho) flashUntil = deltaUntil = -1f;
+         lastWho = who;
+         lastBalance = who.Balance;
+         Draw();
+--- a/Assets/_Project/Scripts/GameManager.cs
++++ b/Assets/_Project/Scripts/GameManager.cs
+@@ -465,6 +465,7 @@
+ 
+         if (IsRoundCleared)
+         {
++            if (Time.time - roundClearTime < clearKeyDelay) return;   // qa 152: 막타의 Space를 연타해도 클리어 판을 볼 수 있게
+             NextRound();
+             return;
+         }
+@@ -1451,8 +1452,13 @@
+     void MarkGameEnd()
+     {
+         if (IsGameOver && gameEndTime < 0f) gameEndTime = Time.time;
++        if (IsRoundCleared) roundClearTime = Time.time;   // qa 152: 클리어 판이 뜬 시각
+     }
+ 
++    [Header("qa 152: 라운드 클리어 판이 뜬 뒤 Space를 무시하는 시간")]
++    [SerializeField] float clearKeyDelay = 0.8f;
++    float roundClearTime = -1f;
++
+     // 기록: 지금까지 가장 높았던 레버리지
+     void RecordLeverage()
+     {
+--- a/Assets/_Project/Scripts/GameSettings.cs
++++ b/Assets/_Project/Scripts/GameSettings.cs
+@@ -52,6 +52,13 @@
+         set { PlayerPrefs.SetInt(FullscreenKey, value ? 1 : 0); PlayerPrefs.Save(); Screen.fullScreen = value; Changed?.Invoke(); }
+     }
+ 
++    // qa 152: Alt+Enter는 설정을 거치지 않고 창을 바꾼다 → 저장값을 실제 창 상태에 맞춤(에디터는 창을 바꿀 수 없어 제외)
++    public static void SyncFullscreen()
++    {
++        if (Application.isEditor) return;
++        PlayerPrefs.SetInt(FullscreenKey, Screen.fullScreen ? 1 : 0);
++    }
++
+     // 0~1 크기. 실제로 들리는 크기 = 전체 × 각자(MusicPlayer는 전체 × 음악, AudioManager는 EffectsVolume)
+     public static float MasterVolume => Master / (float)Steps;
+     public static float MusicVolume => Music / (float)Steps;
+--- a/Assets/_Project/Scripts/IntroStory.cs
++++ b/Assets/_Project/Scripts/IntroStory.cs
+@@ -151,7 +151,7 @@
+         spaceTap = false;
+         if (kb != null && kb.escapeKey.wasPressedThisFrame) skip = true;
+         // 86: Enter·클릭은 누르는 순간 다음 줄(전과 같음). Space는 아래 UpdateHold에서 "뗄 때" 결정
+-        if ((kb != null && kb.enterKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
++        if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
+             advance = true;
+         UpdateHold(kb);
+         BobMark();
+@@ -297,7 +297,7 @@
+             {
+                 if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Pick(0);
+                 else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Pick(1);
+-                else if (spaceTap || kb.enterKey.wasPressedThisFrame) break;   // 86: Space는 짧게 눌렀다 뗄 때 결정(길게는 건너뛰기)
++                else if (spaceTap || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) break;   // 86: Space는 짧게 눌렀다 뗄 때 결정(길게는 건너뛰기)
+             }
+             yield return null;
+         }
+--- a/Assets/_Project/Scripts/PausePanel.cs
++++ b/Assets/_Project/Scripts/PausePanel.cs
+@@ -104,7 +104,7 @@
+         {
+             if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) SetHighlight((highlighted - 1 + buttons.Length) % buttons.Length);
+             else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) SetHighlight((highlighted + 1) % buttons.Length);
+-            else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { Activate(highlighted); return; }
++            else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { Activate(highlighted); return; }
+         }
+ 
+         if (mouse == null) return;
+--- a/Assets/_Project/Scripts/SettingsPanel.cs
++++ b/Assets/_Project/Scripts/SettingsPanel.cs
+@@ -25,6 +25,7 @@
+     public bool CloseClicked { get; private set; }
+ 
+     Camera uiCamera;   // 마우스가 어느 줄 위인지 잴 때(HUD·타이틀 Canvas는 Screen Space - Camera)
++    bool wasFullscreen;   // qa 152: 지난번에 본 실제 창 상태
+     int dragRow = -1;  // 95: 음량 막대를 누른 채 끄는 중인 줄(0 전체 소리, 1 효과음, 2 음악, -1 = 아님)
+     bool wasDown = true;  // 96: 지난번 왼쪽 버튼 상태. 처음은 "눌려 있었음"으로 → 창을 연 그 클릭이 바로 값을 바꾸지 않게
+ 
+@@ -38,6 +39,8 @@
+     public void Begin()
+     {
+         Row = 0;
++        GameSettings.SyncFullscreen();   // qa 152: Alt+Enter로 바뀌었을 수 있음
++        wasFullscreen = Screen.fullScreen;
+         dragRow = -1;
+         wasDown = true;   // 96: 창을 연 클릭(톱니·메뉴)을 떼기 전엔 누름으로 치지 않음
+         CloseClicked = false;
+@@ -59,6 +62,13 @@
+     public void HandleInput(Keyboard kb, Mouse mouse)
+     {
+         CloseClicked = false;
++        // qa 152: 창이 열린 채 Alt+Enter를 눌러도 표시가 따라감
++        if (Screen.fullScreen != wasFullscreen)
++        {
++            wasFullscreen = Screen.fullScreen;
++            GameSettings.SyncFullscreen();
++            Show();
++        }
+         if (mouse != null)
+         {
+             Vector2 pos = mouse.position.ReadValue();
+@@ -96,7 +106,7 @@
+         if (kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Move(-1);
+         else if (kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Move(1);
+         else if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) Change(-1);
+-        else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) Change(1);
++        else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Change(1);
+     }
+ 
+     // 줄 위·아래(끝에서 돎)
+--- a/Assets/_Project/Scripts/TitleMenu.cs
++++ b/Assets/_Project/Scripts/TitleMenu.cs
+@@ -61,7 +61,7 @@
+     [SerializeField, TextArea(3, 5)] string rulesScreenNotesText =
+         "<color=#D9B45A>목표</color>  상대 잔고를 0으로. 내 잔고가 0이면 패배\n" +
+         "<color=#D9B45A>Space·Enter·클릭</color> 열기·실행   <color=#D9B45A>← →</color> 매수·매도\n" +
+-        "<color=#D9B45A>폰·1~4</color> 아이템   <color=#D9B45A>Esc·우클릭</color> 닫기   <color=#D9B45A>Esc</color> 일시정지";
++        "<color=#D9B45A>폰·1~8</color> 아이템   <color=#D9B45A>Esc·우클릭</color> 닫기   <color=#D9B45A>Esc</color> 일시정지";
+ 
+     [Header("규칙 2쪽 · 행동")]
+     [SerializeField, TextArea(8, 12)] string rulesActions =
+@@ -73,7 +73,7 @@
+         "매도<pos=20%><color=#E46A58>▼ 하락</color><pos=40%><color=#E46A58>상대 잔고가 감소</color>\n" +
+         "매도<pos=20%><color=#6CC27F>▲ 상승</color><pos=40%>변화 없음\n" +
+         "<color=#D9B45A>레버리지</color>가 쌓일수록 잔고가 더 많이 감소한다(최대 3).\n" +   // text-consistency 128
+-        "잔고가 감소하거나 라운드가 바뀌면 레버리지는 0.\n" +
++        "캔들로 잔고가 감소하거나 새 라운드면 레버리지는 0.\n" +
+         "<color=#D9B45A>덱</color> 개수는 채울 때만 보인다. 남은 수는 직접 센다.";
+     [SerializeField, TextArea(1, 2)] string rulesActionsFooter =
+         "\"한 번 더\"가 아니면 차례가 상대에게 넘어간다.";
+@@ -153,7 +153,7 @@
+             // input-consistency 125 A: 규칙·크레딧은 같은 쪽 넘기기(UpdatePager)
+             if (Open == Panel.Credits) { UpdatePager(kb, mouse, TurnCredits); return; }
+             if (Open == Panel.Rules) UpdatePager(kb, mouse, Turn);
+-            else if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
++            else if ((kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame))
+                 Back();
+             return;
+         }
+--- a/Assets/_Project/Scripts/TutorialGuide.cs
++++ b/Assets/_Project/Scripts/TutorialGuide.cs
+@@ -224,8 +224,8 @@
+         yield return Act(Task.Trade, PlayerAction.Buy, 1);
+         yield return Talk("올랐군.");
+         yield return Look(leverageArea, $"레버리지 {game.Leverage.Value} · 잔고 −{1 + game.Leverage.Value}");
+-        // 사용자: 피해를 수식(1 + 레버리지)으로 말하지 않기 → 레버리지 상자의 "다음 피해"를 가리키고 "판이 커진다"로
+-        yield return Talk("오를 때마다 레버리지가 쌓인다. 저 <color=#D9B45A>다음 피해</color>가 하락일 때 입는 손해다.",
++        // 사용자: 피해를 수식(1 + 레버리지)으로 말하지 않기 → 레버리지 상자의 "잔고 −N"을 가리키고 "판이 커진다"로
++        yield return Talk($"오를 때마다 레버리지가 쌓인다. 하락하면 저기 적힌 <color=#D9B45A>잔고 −{1 + game.Leverage.Value}</color>만큼 잃는다.",
+                           "아직 네 차례다. 한 번 더 <color=#D9B45A>매수</color>해 봐.");
+ 
+         Step = 3;
+@@ -272,11 +272,13 @@
+         yield return Talk("내 잔고가 바닥났다. 상대 잔고를 0으로 만들면 이긴다. 진짜 판은 3라운드다.");
+ 
+         Step = 10;
+-        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 지금은 4개까지, 2·3라운드엔 8개까지.",   // rules-card 106
++        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 최대 4개.",   // rules-card 106
++                          "2·3라운드는 4~8개로 시작하고, 8개까지 들 수 있다.",   // qa 152: more-items 127 값
+                           "아이템은 더 있다. <color=#D9B45A>찌라시</color>는 다음 캔들을 모두에게 보여 주고 버린다.",
+                           "<color=#D9B45A>거래 정지</color>는 상대 차례를 한 번 건너뛰게 한다.",
+                           "<color=#D9B45A>복권</color>은 운에 맡기는 보상. <color=#D9B45A>배당금</color>은 잔고를 되찾고, <color=#D9B45A>위험 채권</color>은 반반 도박이다.",   // risk-bond 121
+                           "<color=#D9B45A>작전</color>은 다음 캔들을 뒤집는다. 하락은 상승으로, 상승은 하락으로.",   // flip-item 101
++                          "<color=#D9B45A>적대적 인수</color>는 상대 아이템 하나를 빼앗아 바로 쓴다.",   // qa 152: takeover 126
+                           "자세한 건 폰에서 아이템을 고르면 나온다.");
+ 
+         Step = 11;
+@@ -494,12 +496,19 @@
+     {
+         if (!IsActive) return;
+         UpdateTask();
+-        if (!talking || game.IsPaused) return;
++        // qa 152: 일시정지 메뉴를 고른 키·클릭을 뗄 때까지 받지 않음 — "계속"을 누른 Space가 대사까지 넘기지 않게
++        if (game.IsPaused) { waitRelease = true; holdTime = 0f; return; }
+ 
+         Keyboard kb = Keyboard.current;
+         Mouse mouse = Mouse.current;
++        if (waitRelease)
++        {
++            if ((kb != null && (kb.spaceKey.isPressed || kb.enterKey.isPressed || kb.numpadEnterKey.isPressed)) || (mouse != null && mouse.leftButton.isPressed)) return;
++            waitRelease = false;
++        }
++        if (!talking) return;
+         if (simulateAdvance || autoAdvance) { simulateAdvance = false; advance = true; }
+-        if ((kb != null && kb.enterKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame && !IsChoosing))
++        if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (mouse != null && mouse.leftButton.wasPressedThisFrame && !IsChoosing))
+             advance = true;
+ 
+         // Space: 짧게 = 다음 줄, 1초 꾹 = 건너뛰기(→ 타이틀). 시작 스토리와 같은 표시
+@@ -528,6 +537,7 @@
+         }
+     }
+ 
++    bool waitRelease;   // qa 152: 일시정지에서 막 돌아옴
+     bool spaceTap;   // 이번 프레임 Space 짧게 → 끝 선택 결정에 씀(코루틴이 같은 프레임에 읽음)
+     void LateUpdate() { spaceTap = false; }
+ 
+@@ -561,7 +571,7 @@
+             {
+                 if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Pick(0);
+                 else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Pick(1);
+-                else if (spaceTap || kb.enterKey.wasPressedThisFrame) confirmed = true;
++                else if (spaceTap || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) confirmed = true;
+             }
+             yield return null;
+         }
+--- a/Assets/_Project/Scenes/GameScene.unity
++++ b/Assets/_Project/Scenes/GameScene.unity
+@@ -17329,7 +17329,7 @@
+   sellButton: {fileID: 1665970876}
+   phoneButton: {fileID: 803721163}
+   firstSlot: {fileID: 1259023120}
+-  useButton: {fileID: 463756915}
++  useButton: {fileID: 349734210}
+   leverageArea: {fileID: 1424788827}
+   myBalanceArea: {fileID: 1015401580}
+   clownBalanceArea: {fileID: 1804819332}
+@@ -25026,6 +25026,7 @@
+   bondWinChance: 0.5
+   bondWin: 2
+   bondLose: 1
++  clearKeyDelay: 0.8
+ --- !u!4 &2083682520
+ Transform:
+   m_ObjectHideFlags: 0
+--- a/Assets/_Project/Scenes/TitleScene.unity
++++ b/Assets/_Project/Scenes/TitleScene.unity
+@@ -1902,6 +1902,13 @@
+   doubleBlinkGap: 0.25
+   glanceMin: 15
+   glanceMax: 25
++  laughFace: {fileID: 0}
++  laughSeconds: 1.5
++  bobSeconds: 0.4
++  bobHeight: 2
++  hurtFace: {fileID: 0}
++  hurtDimFace: {fileID: 0}
++  hurtSeconds: 1.2
+ --- !u!95 &580574413
+ Animator:
+   serializedVersion: 7
+@@ -3967,8 +3974,8 @@
+   rulesScreenLegend: {fileID: 1154554474}
+   rulesScreenNotes: {fileID: 1975106136}
+   rulesScreenLegendText: "<color=#D9B45A>1</color> \uBAA8\uB2C8\uD130\n<color=#D9B45A>2</color> \uB808\uBC84\uB9AC\uC9C0\n<color=#D9B45A>3</color> \uB0B4 \uC794\uACE0\n<color=#D9B45A>4</color> \uAD11\uB300 \uC794\uACE0\n<color=#D9B45A>5</color> \uB0B4 \uD3F0\n<color=#D9B45A>6</color> \uAD11\uB300 \uD3F0\n<color=#D9B45A>7</color> \uB371"
+-  rulesScreenNotesText: "<color=#D9B45A>\uBAA9\uD45C</color>  \uC0C1\uB300 \uC794\uACE0\uB97C 0\uC73C\uB85C. \uB0B4 \uC794\uACE0\uAC00 0\uC774\uBA74 \uD328\uBC30\n<color=#D9B45A>Space\xB7Enter\xB7\uD074\uB9AD</color> \uC5F4\uAE30\xB7\uC2E4\uD589   <color=#D9B45A>\u2190 \u2192</color> \uB9E4\uC218\xB7\uB9E4\uB3C4\n<color=#D9B45A>\uD3F0\xB71~4</color> \uC544\uC774\uD15C   <color=#D9B45A>Esc\xB7\uC6B0\uD074\uB9AD</color> \uB2EB\uAE30   <color=#D9B45A>Esc</color> \uC77C\uC2DC\uC815\uC9C0"
+-  rulesActions: "<line-height=88%><color=#D9B45A>\uB0B4 \uCC28\uB840</color>\uC5D0 \uC228\uACA8\uC9C4 \uCE94\uB4E4\uC744 \uB450\uACE0 \uB9E4\uC218\uB098 \uB9E4\uB3C4\uB97C \uACE0\uB978\uB2E4.\n<color=#A39A8C>\uD589\uB3D9<pos=20%>\uCE94\uB4E4<pos=40%>\uACB0\uACFC</color>\n\uB9E4\uC218<pos=20%><color=#6CC27F>\u25B2 \uC0C1\uC2B9</color><pos=40%>\uB808\uBC84\uB9AC\uC9C0 +1, <color=#D9B45A>\uD55C \uBC88 \uB354</color>\n\uB9E4\uC218<pos=20%><color=#E46A58>\u25BC \uD558\uB77D</color><pos=40%><color=#E46A58>\uB0B4 \uC794\uACE0\uAC00 \uAC10\uC18C</color>\n\uB9E4\uB3C4<pos=20%><color=#E46A58>\u25BC \uD558\uB77D</color><pos=40%><color=#E46A58>\uC0C1\uB300 \uC794\uACE0\uAC00 \uAC10\uC18C</color>\n\uB9E4\uB3C4<pos=20%><color=#6CC27F>\u25B2 \uC0C1\uC2B9</color><pos=40%>\uBCC0\uD654 \uC5C6\uC74C\n<color=#D9B45A>\uB808\uBC84\uB9AC\uC9C0</color>\uAC00 \uC313\uC77C\uC218\uB85D \uC794\uACE0\uAC00 \uB354 \uB9CE\uC774 \uAC10\uC18C\uD55C\uB2E4(\uCD5C\uB300 3).\n\uC794\uACE0\uAC00 \uAC10\uC18C\uD558\uAC70\uB098 \uB77C\uC6B4\uB4DC\uAC00 \uBC14\uB00C\uBA74 \uB808\uBC84\uB9AC\uC9C0\uB294 0.\n<color=#D9B45A>\uB371</color> \uAC1C\uC218\uB294 \uCC44\uC6B8 \uB54C\uB9CC \uBCF4\uC778\uB2E4. \uB0A8\uC740 \uC218\uB294 \uC9C1\uC811 \uC13C\uB2E4."
++  rulesScreenNotesText: "<color=#D9B45A>\uBAA9\uD45C</color>  \uC0C1\uB300 \uC794\uACE0\uB97C 0\uC73C\uB85C. \uB0B4 \uC794\uACE0\uAC00 0\uC774\uBA74 \uD328\uBC30\n<color=#D9B45A>Space\xB7Enter\xB7\uD074\uB9AD</color> \uC5F4\uAE30\xB7\uC2E4\uD589   <color=#D9B45A>\u2190 \u2192</color> \uB9E4\uC218\xB7\uB9E4\uB3C4\n<color=#D9B45A>\uD3F0\xB71~8</color> \uC544\uC774\uD15C   <color=#D9B45A>Esc\xB7\uC6B0\uD074\uB9AD</color> \uB2EB\uAE30   <color=#D9B45A>Esc</color> \uC77C\uC2DC\uC815\uC9C0"
++  rulesActions: "<line-height=88%><color=#D9B45A>\uB0B4 \uCC28\uB840</color>\uC5D0 \uC228\uACA8\uC9C4 \uCE94\uB4E4\uC744 \uB450\uACE0 \uB9E4\uC218\uB098 \uB9E4\uB3C4\uB97C \uACE0\uB978\uB2E4.\n<color=#A39A8C>\uD589\uB3D9<pos=20%>\uCE94\uB4E4<pos=40%>\uACB0\uACFC</color>\n\uB9E4\uC218<pos=20%><color=#6CC27F>\u25B2 \uC0C1\uC2B9</color><pos=40%>\uB808\uBC84\uB9AC\uC9C0 +1, <color=#D9B45A>\uD55C \uBC88 \uB354</color>\n\uB9E4\uC218<pos=20%><color=#E46A58>\u25BC \uD558\uB77D</color><pos=40%><color=#E46A58>\uB0B4 \uC794\uACE0\uAC00 \uAC10\uC18C</color>\n\uB9E4\uB3C4<pos=20%><color=#E46A58>\u25BC \uD558\uB77D</color><pos=40%><color=#E46A58>\uC0C1\uB300 \uC794\uACE0\uAC00 \uAC10\uC18C</color>\n\uB9E4\uB3C4<pos=20%><color=#6CC27F>\u25B2 \uC0C1\uC2B9</color><pos=40%>\uBCC0\uD654 \uC5C6\uC74C\n<color=#D9B45A>\uB808\uBC84\uB9AC\uC9C0</color>\uAC00 \uC313\uC77C\uC218\uB85D \uC794\uACE0\uAC00 \uB354 \uB9CE\uC774 \uAC10\uC18C\uD55C\uB2E4(\uCD5C\uB300 3).\n\uCE94\uB4E4\uB85C \uC794\uACE0\uAC00 \uAC10\uC18C\uD558\uAC70\uB098 \uC0C8 \uB77C\uC6B4\uB4DC\uBA74 \uB808\uBC84\uB9AC\uC9C0\uB294 0.\n<color=#D9B45A>\uB371</color> \uAC1C\uC218\uB294 \uCC44\uC6B8 \uB54C\uB9CC \uBCF4\uC778\uB2E4. \uB0A8\uC740 \uC218\uB294 \uC9C1\uC811 \uC13C\uB2E4."
+   rulesActionsFooter: "\"\uD55C \uBC88 \uB354\"\uAC00 \uC544\uB2C8\uBA74 \uCC28\uB840\uAC00 \uC0C1\uB300\uC5D0\uAC8C \uB118\uC5B4\uAC04\uB2E4."
+   settings: {fileID: 1373693583}
+   credits: "Falling Knife\n\uB9CC\uB4E0 \uC0AC\uB78C   Kmg926\n\uC5D4\uC9C4   Unity 6.6 (URP 2D)\n\uAE00\uAF34   Galmuri11 \u2014 Lee Minseo (quiple)\n        SIL Open Font License 1.1\n        github.com/quiple/galmuri\n\uADF8\uB9BC\xB7\uD6A8\uACFC\uC74C   Claude(Anthropic)\uAC00 \uC791\uC131\uD55C \uCF54\uB4DC\uB85C \uC0DD\uC131\n        \uC120\uD0DD\xB7\uC218\uC815 \uC9C0\uC2DC: \uB9CC\uB4E0 \uC0AC\uB78C\n\uCF54\uB4DC \uB3C4\uC6C0   Claude(Anthropic)\n\uBC30\uACBD\uC74C\uC545   xjj9 \u2014 prod. by cryalxt\n\uBE44\uC601\uB9AC \uD559\uAD50 \uACFC\uC81C"
