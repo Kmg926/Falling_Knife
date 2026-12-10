@@ -4,6 +4,8 @@
     python tools/make_art_monitor.py draft   # 시안 A(100x62, 캔들 18)·B(100x54, 캔들 14) 그림 + 팔레트 검사
     python tools/make_art_monitor.py game    # 사용자가 고른 A를 게임 파일 이름(terminal·candle-up-big·candle-down-big)으로
     python tools/make_art_monitor.py flash   # Ticket 47: 굳는 순간 캔들 테두리(위·아래 기준점 2장)·기준선 번쩍임
+    python tools/make_art_monitor.py empty   # Ticket 153: 공개 중 깜빡이는 빈 캔들(초록·빨강)
+    python tools/make_art_monitor.py slot    # Ticket 154: "다음" 창 없는 모니터, 모르는·비쳐 보이는 캔들, 버림 X, 넓은 기준선
 
 - 640 격자(지금 좌표 x2), 팔레트 32색. 무작위 없음. 출력: .scratch/art/drafts/hd/monitor/
 - 모니터 그림 = 테두리 + 화면(주사선·가장자리 어둡게) + 위 줄 구분선 + 차트 칸(옅은 격자·가격 눈금·가운데 기준선 점선)
@@ -177,6 +179,90 @@ def make_flash(pal):
     return check32(files, pal)
 
 
+# ---------- stock-screen 153: 빈 캔들 ----------
+def empty_candle(pal, kind, length):
+    """큰 캔들과 같은 크기·모양인데 속이 빈 것: 심지와 2도트 테두리만 색, 안은 어두운 bg00."""
+    w, h = 16, length * 2
+    cv = Canvas(pal, w, h)
+    c = CANDLE_COLORS[kind]
+    top_wick, bot_wick = 6, 4
+    cv.fill((slice(0, top_wick), slice(7, 9)), c["light"])
+    cv.fill((slice(h - bot_wick, h), slice(7, 9)), c["light"])
+    cv.fill((slice(top_wick, h - bot_wick), slice(0, w)), c["light"])
+    cv.fill((slice(top_wick + 2, h - bot_wick - 2), slice(2, w - 2)), "bg00")
+    return cv
+
+
+def make_empty(pal):
+    dst = OUT / "game153"
+    dst.mkdir(parents=True, exist_ok=True)
+    files = []
+    for kind in ("up", "down"):
+        p = dst / f"candle-empty-{kind}.png"
+        write_png(p, empty_candle(pal, kind, VARIANTS["a"]["candle"]).rgba())
+        files.append(p)
+    print("팔레트 검사 (32색):")
+    return check32(files, pal)
+
+
+# ---------- stock-screen 154: 가운데 "다음" 칸 ----------
+QUESTION = ["0110", "1001", "0001", "0010", "0100", "0000", "0100"]
+
+
+def unknown_candle(pal, length):
+    """모르는 다음 캔들: 회색 빈 캔들 + 금색 ?(4x7 글자를 2배)."""
+    w, h = 16, length * 2
+    cv = Canvas(pal, w, h)
+    cv.fill((slice(0, 6), slice(7, 9)), "gray1")
+    cv.fill((slice(h - 4, h), slice(7, 9)), "gray1")
+    cv.fill((slice(6, h - 4), slice(0, w)), "gray1")
+    cv.fill((slice(8, h - 6), slice(2, w - 2)), "bg00")
+    for y, row in enumerate(QUESTION):
+        for x, v in enumerate(row):
+            if v == "1":
+                cv.fill((slice(12 + y * 2, 14 + y * 2), slice(4 + x * 2, 6 + x * 2)), "gold2")
+    return cv
+
+
+def known_candle(pal, kind, length):
+    """차트 분석으로 비쳐 보이는 다음 캔들: 색 테두리 + 속은 2도트 바둑판(꽉 찬 캔들 = 이미 나온 것과 구분)."""
+    cv = empty_candle(pal, kind, length)
+    h, w = length * 2, 16
+    yy, xx = np.mgrid[0:h, 0:w]
+    inner = (yy >= 8) & (yy < h - 6) & (xx >= 2) & (xx < w - 2)
+    cv.fill(inner & ((yy // 2 + xx // 2) % 2 == 0), CANDLE_COLORS[kind]["body"])
+    return cv
+
+
+def discard_x(pal):
+    """찌라시로 버린 캔들 위에 찍히는 X(24x24): cream2 획 + bg00 테두리."""
+    n = 24
+    yy, xx = np.mgrid[0:n, 0:n]
+    d = np.minimum(np.abs(xx - yy), np.abs(xx + yy - (n - 1)))
+    cv = Canvas(pal, n, n)
+    cv.fill(d <= 3, "bg00")
+    cv.fill((d <= 1) & (yy >= 2) & (yy < n - 2), "cream2")
+    return cv
+
+
+def make_slot(pal):
+    from make_art_device import crt
+    dst = OUT / "game154"
+    dst.mkdir(parents=True, exist_ok=True)
+    n = VARIANTS["a"]["candle"]
+    base = Canvas(pal, 176, 2)
+    base.fill((slice(0, 2), slice(0, 176)), "gold2")
+    files = []
+    for name, cv in (("terminal", crt(pal, "A", next_box=False)), ("baseline-flash", base), ("candle-unknown", unknown_candle(pal, n)),
+                     ("candle-known-up", known_candle(pal, "up", n)), ("candle-known-down", known_candle(pal, "down", n)),
+                     ("candle-discard", discard_x(pal))):
+        p = dst / f"{name}.png"
+        write_png(p, cv.rgba())
+        files.append(p)
+    print("팔레트 검사 (32색):")
+    return check32(files, pal)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "draft":
@@ -185,4 +271,8 @@ if __name__ == "__main__":
         sys.exit(0 if make_game(load_pal()) else 1)
     if cmd == "flash":
         sys.exit(0 if make_flash(load_pal()) else 1)
+    if cmd == "slot":
+        sys.exit(0 if make_slot(load_pal()) else 1)
+    if cmd == "empty":
+        sys.exit(0 if make_empty(load_pal()) else 1)
     print(__doc__)

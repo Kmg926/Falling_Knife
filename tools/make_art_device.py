@@ -391,7 +391,8 @@ M_LEFT, M_TOP, M_RIGHT, M_BEZEL_B, M_BOTTOM = 108, 74, 216, 138, 142     # 새 �
 OLD_LEFT, OLD_TOP = 112, 78
 
 
-def crt(pal, style):
+def crt(pal, style, next_box=True):
+    """next_box=False: stock-screen 154 — 오른쪽 "다음" 창 없이 차트 칸을 화면 끝까지."""
     W, H = (M_RIGHT - M_LEFT) * 2, (M_BOTTOM - M_TOP) * 2
     cv = Canvas(pal, W, H)
     yy, xx = np.mgrid[0:H, 0:W]
@@ -429,7 +430,7 @@ def crt(pal, style):
     cv.fill(scr & ((yy - sy0) % 2 == 1), "bg00")
     ty = (TICKER - M_TOP) * 2
     cv.fill((slice(ty, ty + 1), slice(sx0 + 2, sx1 - 2)), "navy0")
-    cx0, cx1 = sx0 + 4, (NEXT[0] - M_LEFT) * 2 - 4
+    cx0, cx1 = sx0 + 4, ((NEXT[0] - M_LEFT) * 2 if next_box else sx1 - 4) - 4
     cy0, cy1 = ty + 3, sy1 - 3
     for gx in range(cx0 + 10, cx1, 24):
         for y in range(cy0, cy1, 4):
@@ -443,11 +444,12 @@ def crt(pal, style):
     for gy in range(cy0, cy1, 6):
         cv.fill((slice(gy, gy + 1), slice(cx1 - 4, cx1)), "gray0")
     cv.fill((slice(by, by + 1), slice(cx1 - 6, cx1)), "gold1")
-    nx0, ny0, nx1, ny1 = [(NEXT[0] - M_LEFT) * 2, (NEXT[1] - M_TOP) * 2, (NEXT[2] - M_LEFT) * 2, (NEXT[3] - M_TOP) * 2]
-    for s in ((slice(ny0, ny0 + 2), slice(nx0, nx1)), (slice(ny1 - 2, ny1), slice(nx0, nx1)),
-              (slice(ny0, ny1), slice(nx0, nx0 + 2)), (slice(ny0, ny1), slice(nx1 - 2, nx1))):
-        cv.fill(s, "navy")
-    cv.fill((slice(ny0, ny0 + 1), slice(nx0, nx1)), "navy2")
+    if next_box:
+        nx0, ny0, nx1, ny1 = [(NEXT[0] - M_LEFT) * 2, (NEXT[1] - M_TOP) * 2, (NEXT[2] - M_LEFT) * 2, (NEXT[3] - M_TOP) * 2]
+        for s in ((slice(ny0, ny0 + 2), slice(nx0, nx1)), (slice(ny1 - 2, ny1), slice(nx0, nx1)),
+                  (slice(ny0, ny1), slice(nx0, nx0 + 2)), (slice(ny0, ny1), slice(nx1 - 2, nx1))):
+            cv.fill(s, "navy")
+        cv.fill((slice(ny0, ny0 + 1), slice(nx0, nx1)), "navy2")
     # CRT 둥근 화면 모서리(그늘) + 유리 사선 반사(바탕 칸에만 — 글자·캔들은 위에 따로 그려짐)
     cv.fill(scr & ~R(SCR[0], SCR[1], SCR[2], SCR[3], 6), "bg00")
     plain = scr & ((cv.idx == cv.c("bg0")) | (cv.idx == cv.c("bg00")))

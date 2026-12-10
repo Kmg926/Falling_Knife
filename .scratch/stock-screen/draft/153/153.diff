@@ -1,0 +1,143 @@
+--- a/Assets/_Project/Scripts/TerminalView.cs
++++ b/Assets/_Project/Scripts/TerminalView.cs
+@@ -8,24 +8,36 @@
+ {
+     [SerializeField] TMP_Text resultText;         // 결과 글자(광대 왼쪽 벽)
+     [SerializeField] TMP_Text titleText;          // 모니터 위 줄: 평소 "GE코인", 광대 공개 중 "광대 매수"/"광대 매도" (monitor-trade 43)
+-    [SerializeField] SpriteRenderer shownCandle;  // 공개 중·공개 뒤 캔들(모니터 가운데 기준선 위에 놓임)
++    [SerializeField] SpriteRenderer shownCandle;  // 공개 중·공개 뒤 캔들(한가운데가 모니터 기준선에 놓임)
+     [SerializeField] SpriteRenderer knownCandle;  // "다음" 창 안: 차트 분석으로 아는 다음 캔들(플레이어만)
+     [SerializeField] TMP_Text questionMark;       // "다음" 창의 "?" 글자
+     [SerializeField] Sprite upSprite;             // "다음" 창용 작은 캔들
+     [SerializeField] Sprite downSprite;
+     [Header("모니터 큰 캔들 (stock-screen 40)")]
+-    [SerializeField] Sprite shownUpSprite;        // 기준점이 아래 → 세로 크기를 키우면 기준선에서 위로 자람
+-    [SerializeField] Sprite shownDownSprite;      // 기준점이 위 → 기준선에서 아래로 자람
++    [SerializeField] Sprite shownUpSprite;        // 기준점이 아래 → 세로 크기를 키우면 위로 자람
++    [SerializeField] Sprite shownDownSprite;      // 기준점이 위 → 아래로 자람
+ 
+-    [Header("출렁이다 굳는 공개 (stock-screen 47)")]
+-    [SerializeField] float wobbleShare = 0.8f;    // 공개 시간 중 출렁이는 몫(나머지 0.2 = 굳기)
+-    [SerializeField] float wobbleAmount = 0.7f;   // 출렁임 최대 = 캔들 길이의 70%
++    [Header("빈 캔들이 깜빡이다 채워지는 공개 (stock-screen 153, 전에는 47 출렁임)")]
++    [SerializeField] SpriteRenderer emptyCandle;  // 속이 빈 캔들. 공개 캔들 뒤에 그려짐
++    [SerializeField] Sprite emptyUp;              // 초록 테두리
++    [SerializeField] Sprite emptyDown;            // 빨강 테두리
++    [SerializeField] float blinkShare = 0.85f;    // 공개 시간 중 깜빡이는 몫(나머지 = 채워지기)
++    [SerializeField] int blinkCount = 9;          // 깜빡이는 동안 보이는 색의 수
++
++    [Header("결과 순간 번쩍 (stock-screen 47)")]
+     [SerializeField] SpriteRenderer flashOutline; // 공개 캔들의 자식: 굳는 순간 하얀 테두리
+     [SerializeField] Sprite flashUp;              // 테두리(기준점 아래 = 상승 캔들과 같음)
+     [SerializeField] Sprite flashDown;            // 테두리(기준점 위 = 하락 캔들과 같음)
+     [SerializeField] SpriteRenderer baselineFlash;// 기준선을 잠깐 밝게
+     [SerializeField] float flashSeconds = 0.1f;
+     Coroutine flashRoutine;
++    float centerY;                                // 캔들 한가운데가 놓이는 높이 = 모니터 기준선
++
++    void Awake()
++    {
++        centerY = shownCandle.transform.localPosition.y;   // Scene에서 공개 캔들의 기준점은 기준선에 있다
++        emptyCandle.enabled = false;
++    }
+ 
+     bool wasRevealing;
+     int lastRumorCount;   // qa 151
+@@ -51,6 +63,8 @@
+         {
+             if (drawRoutine != null) StopCoroutine(drawRoutine);
+             drawRoutine = null;
++            emptyCandle.enabled = false;
++            CenterCandle(game.ShownCandle);
+             ShowCandle(shownCandle, game.ShownCandle, 1f, shownUpSprite, shownDownSprite);
+             // stock-screen 47: 공개가 끝나는 순간 = 결과로 굳는 순간 → 한 번 번쩍(그리기 코루틴과 따로라 위에서 멈춰도 안 끊김)
+             // qa 151: 찌라시로 버린 캔들도 번쩍(내 것·광대 것 모두)
+@@ -72,49 +86,49 @@
+         if (resultText != null) resultText.text = "";
+     }
+ 
+-    // 캔들을 기준선에서 한 줄씩 seconds 동안 키운다(상승은 위로, 하락은 아래로 — 그림의 기준점이 정함).
+-    // 높이를 그림의 도트 줄 수로 끊어(새 도트 1줄씩) 반 칸에 걸쳐 흐려지지 않게.
+-    // stock-screen 47: 실시간으로 만들어지는 캔들.
+-    // 앞 80%: 가격(캔들 끝)이 기준선 위·아래로 똑같이 출렁임 → 보고 있어도 결과를 알 수 없음.
+-    // 뒤 20%: 출렁이던 자리에서 결과(상승 = 위 끝까지, 하락 = 아래 끝까지)로 부드럽게 굳음.
++    // stock-screen 153: 모니터 가운데의 빈 캔들이 빨강 ↔ 초록으로 깜빡이다가 결과로 채워진다.
++    // 앞 85%: 빠르게 바뀌다 점점 느려짐. 처음 색이 무작위라 마지막에 멈춘 색도 무작위 → 보고 있어도 결과를 알 수 없음.
++    // 뒤 15%: 테두리가 결과 색이 되고 속이 채워짐(상승은 아래에서 위로, 하락은 위에서 아래로 — 그림의 기준점이 정함).
+     IEnumerator DrawCandle(Candle? candle, float seconds)
+     {
+         if (!candle.HasValue) yield break;
+-        int rows = shownUpSprite != null ? Mathf.RoundToInt(shownUpSprite.rect.height) : 36;   // 그림 높이(새 도트 줄 수)
+-        float wobbleEnd = seconds * wobbleShare;
+-        float phaseA = Random.value * Mathf.PI * 2f;   // 매번 다른 출렁임 → 마지막 출렁임 방향으로 결과를 짐작할 수 없게
+-        float phaseB = Random.value * Mathf.PI * 2f;
+-        float target = candle.Value == Candle.Up ? 1f : -1f;
+-        float settleFrom = Wobble(1f, phaseA, phaseB);  // 출렁임이 끝나는 순간의 가격(여기서 굳기 시작)
++        int rows = Mathf.RoundToInt(shownUpSprite.rect.height);   // 그림 높이(새 도트 줄 수)
++        float blinkEnd = seconds * blinkShare;
++        int first = Random.Range(0, 2);
++        shownCandle.enabled = false;
++        emptyCandle.enabled = true;
++        CenterCandle(candle);
++        float start = Time.time;   // 시작 시각과의 차이로 잼: 시작 프레임이 느려도 결과가 일찍 보이지 않게
+         float t = 0f;
++        while (t < blinkEnd)
++        {
++            float left = 1f - t / blinkEnd;                                  // 1 → 0
++            int step = Mathf.FloorToInt(blinkCount * (1f - left * left));    // 처음엔 빨리, 끝엔 천천히 늘어남
++            emptyCandle.sprite = (first + step) % 2 == 0 ? emptyUp : emptyDown;
++            yield return null;
++            t = Time.time - start;
++        }
++        emptyCandle.sprite = candle.Value == Candle.Up ? emptyUp : emptyDown;
+         while (t < seconds)
+         {
+-            float price = t < wobbleEnd
+-                ? Wobble(t / wobbleEnd, phaseA, phaseB)
+-                : Mathf.Lerp(settleFrom, target, Tween.EaseOutCubic((t - wobbleEnd) / (seconds - wobbleEnd)));
+-            ShowPrice(price, rows);
+-            t += Time.deltaTime;
++            // 줄 수로 끊어(새 도트 1줄 단위) 흐려지지 않게
++            float fill = Mathf.Ceil((t - blinkEnd) / (seconds - blinkEnd) * rows) / rows;
++            ShowCandle(shownCandle, candle, fill, shownUpSprite, shownDownSprite);
+             yield return null;
++            t = Time.time - start;
+         }
+         ShowCandle(shownCandle, candle, 1f, shownUpSprite, shownDownSprite);
+         drawRoutine = null;
+     }
+ 
+-    // 출렁임: 사인 두 개를 섞어(빠르기 다름) 위아래가 같은 크기로 오감. u = 0~1(출렁이는 시간 중 지난 몫)
+-    float Wobble(float u, float phaseA, float phaseB)
++    // 상승 그림은 기준점이 아래 끝, 하락 그림은 위 끝 → 반 길이만큼 옮겨 둘 다 한가운데가 기준선에 오게
++    void CenterCandle(Candle? candle)
+     {
+-        float w = 0.6f * Mathf.Sin(u * 2f * Mathf.PI * 1.6f + phaseA) + 0.4f * Mathf.Sin(u * 2f * Mathf.PI * 3.1f + phaseB);
+-        return w * wobbleAmount;
+-    }
+-
+-    // 가격(−1 ~ 1, 위가 +) → 기준선에서 그만큼의 캔들. 위면 상승 그림(기준점 아래), 아래면 하락 그림(기준점 위)
+-    // 줄 수로 끊어(새 도트 1줄 단위) 흐려지지 않게.
+-    void ShowPrice(float price, int rows)
+-    {
+-        int shown = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(price) * rows), 1, rows);
+-        shownCandle.enabled = true;
+-        shownCandle.sprite = price >= 0f ? shownUpSprite : shownDownSprite;
+-        shownCandle.transform.localScale = new Vector3(1f, (float)shown / rows, 1f);
++        if (!candle.HasValue) return;
++        float half = shownUpSprite.bounds.size.y / 2f;
++        Vector3 p = shownCandle.transform.localPosition;
++        p.y = centerY + (candle.Value == Candle.Up ? -half : half);
++        shownCandle.transform.localPosition = p;
+     }
+ 
+     // 굳는 순간 0.1초: 캔들 하얀 테두리 + 기준선 밝게(한 번)
+@@ -133,7 +147,7 @@
+     }
+ 
+     // 캔들이 없으면 숨기고, 있으면 up/down 그림을 heightRatio(0~1) 높이만큼 보인다.
+-    // 세로 크기만 바꾸므로 그림의 기준점(상승 = 아래, 하락 = 위)은 제자리 → 그쪽 끝이 기준선에 붙은 채 자란다.
++    // 세로 크기만 바꾸므로 그림의 기준점(상승 = 아래, 하락 = 위)은 제자리 → 그쪽 끝이 붙은 채 자란다.
+     void ShowCandle(SpriteRenderer target, Candle? candle, float heightRatio, Sprite up, Sprite down)
+     {
+         target.enabled = candle.HasValue;
