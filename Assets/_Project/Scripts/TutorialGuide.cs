@@ -214,8 +214,7 @@ public class TutorialGuide : MonoBehaviour
         yield return FadeBlack(1f, 0f, fadeInSeconds);   // polish-fx 129: 검정 → 밝아짐(시작 스토리와 같은 1초), 다 밝아진 뒤 첫 대사
 
         yield return BasicPart();
-        yield return Choose("계속", "시작", "타이틀");
-        bool start = Choice == 1;
+        yield return Choose("계속", "타이틀");   // tutorial 169: 끝나면 실전 대신 늘 타이틀로
         if (Choice == 0)
         {
             // 어두워진 사이에 2부 라운드로 바꿈(잔고가 0 → 4로 튀는 것이 보이지 않게)
@@ -224,31 +223,23 @@ public class TutorialGuide : MonoBehaviour
             game.BeginTutorialItems();
             yield return FadeBlack(1f, 0f, fadeOutSeconds);
             yield return ItemPart();
-            yield return Choose("시작", "타이틀");
-            start = Choice == 0;
         }
 
-        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 실전·타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
-        if (start)
-        {
-            IntroStory.PlayNext = true;                  // 실전은 시작 스토리부터(Q9)
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-        else game.GoToTitle();
+        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
+        game.GoToTitle();
     }
 
     // 1부 기본(tutorial 156): 덱 U D U D D U U D, 잔고 5/5 → 3/0
     IEnumerator BasicPart()
     {
         Step = 0;
-        yield return Talk("연습이다. 오늘은 잃을 게 없어.",
-                          "이번 덱을 보여 주지. 잘 봐 둬.");
+        yield return Talk("연습이다. 오늘은 잃을 게 없다.",
+                          "이번 덱을 보여 주지. 잘 봐 둬라.");
         yield return ShowDeck();
 
         Step = 1;
         yield return Talk($"{game.Deck.Remaining}장. 하락 {game.Deck.RemainingDown}장, 상승 {game.Deck.RemainingUp}장. 개수는 덱을 채울 때만 보여 준다.",
-                          "순서는 아무도 몰라. 남은 건 직접 세.");
+                          "순서는 아무도 모른다. 남은 건 직접 세라.");
         yield return Look(nextArea, "다음: 아직 모르는 캔들", Side.Left);
 
         Step = 2;
@@ -265,35 +256,35 @@ public class TutorialGuide : MonoBehaviour
 
         Step = 4;
         yield return Look(myBalanceArea, $"내 잔고 {before} → {game.Player.Balance}", Side.Below);
-        yield return Talk("레버리지만큼 더 잃었지. 이제 0으로 돌아가고, 내 차례다.");
+        yield return Talk("레버리지만큼 더 잃었군. 레버리지는 0으로, 이제 내 차례다.");
         yield return Watch();                            // 광대: 매도 → 상승
 
         Step = 5;
         yield return Talk("나는 매도했는데 올랐다. 그러면 아무 일도 없다.",
-                          "이번엔 네가 <color=#D9B45A>매도</color>해. 캔들을 나한테 넘기는 거다.");
+                          "이번엔 네가 <color=#D9B45A>매도</color>해라. 캔들을 나한테 넘기는 거다.");
         before = game.Clown.Balance;
         yield return Trade(PlayerAction.Sell);
 
         Step = 6;
         yield return Look(clownBalanceArea, $"광대 잔고 {before} → {game.Clown.Balance}", Side.Below);
-        yield return Talk("떨어지면 받은 쪽이 잃는다. 매도하면 차례는 늘 넘어간다.");
+        yield return Talk("……넘긴 캔들이 떨어지면 받은 쪽이 잃는다. 매도하면 차례는 늘 넘어간다.");
         yield return Watch();                            // 광대: 매수 → 하락
 
         Step = 7;
         yield return Talk("이번엔 들고 있던 내가 잃었군.",
-                          "오르는 동안은 계속 <color=#D9B45A>매수</color>할 수 있다. 두 번 해 봐.");
+                          "오르는 동안은 계속 <color=#D9B45A>매수</color>할 수 있다. 두 번 해 봐라.");
         yield return Trade(PlayerAction.Buy, 2);
 
         Step = 8;
         yield return Talk($"레버리지 {game.Leverage.Value}. 최대 {LeverageCounter.Max}까지 쌓인다.",
-                          "상승 4장은 다 나왔다. 남은 한 장은 뭘까? 나한테 넘겨.");
+                          "상승 4장은 다 나왔다. 남은 한 장은 뭐겠나? 나한테 넘겨라.");
         before = game.Clown.Balance;
         yield return Trade(PlayerAction.Sell);
 
         Step = 9;
         yield return Look(clownBalanceArea, $"광대 잔고 {before} → {game.Clown.Balance}", Side.Below);
-        yield return Talk("내 잔고가 0이다. 상대를 0으로 만들면 이긴다.");
-        yield return Type("기본은 끝이다. 아이템도 배울래?");
+        yield return Talk("내 잔고가 바닥났다. 상대를 0으로 만들면 이긴다.");
+        yield return Type("기본은 끝이다. 아이템도 배우겠나?");
     }
 
     // 2부 아이템(tutorial 157): 덱 U U D U U D, 잔고 4/4 → 4/0, 내 아이템 차트 분석·작전·찌라시, 광대 거래 정지
@@ -301,20 +292,20 @@ public class TutorialGuide : MonoBehaviour
     {
         Step = 10;
         yield return Talk("덱은 다 쓰면 새로 채우고, 아이템도 더 받는다.",
-                          "레버리지는 이제 바뀔 때만 보인다. 직접 기억해.");
+                          "레버리지는 이제 바뀔 때만 보인다. 직접 기억해라.");
         yield return ShowDeck();
 
         Step = 11;
-        yield return Talk("폰을 열어 <color=#D9B45A>차트 분석</color>을 써 봐. 다음 캔들은 너만 본다.");
+        yield return Talk("폰을 열어 <color=#D9B45A>차트 분석</color>을 써 봐라. 다음 캔들은 너만 본다.");
         yield return Use(ItemType.ChartAnalysis);
 
         Step = 12;
-        yield return Talk("상승이군. 그대로 넘기면 아무 일도 없지.",
-                          "<color=#D9B45A>작전</color>을 써. 캔들이 뒤집힌다.");
+        yield return Talk("상승이군. 그대로 넘기면 아무 일도 없다.",
+                          "<color=#D9B45A>작전</color>을 써라. 캔들이 뒤집힌다.");
         yield return Use(ItemType.Flip);
 
         Step = 13;
-        yield return Talk("이제 하락이다. 나한테 <color=#D9B45A>매도</color>해.");
+        yield return Talk("이제 하락이다. 나한테 <color=#D9B45A>매도</color>해라.");
         yield return Trade(PlayerAction.Sell);
 
         Step = 14;
@@ -327,22 +318,22 @@ public class TutorialGuide : MonoBehaviour
         yield return Watch();                            // 광대: 매수 → 하락
 
         Step = 16;
-        yield return Talk("내가 잃었군. 다시 네 차례다. <color=#D9B45A>매수</color>해.");
+        yield return Talk("내가 잃었군. 다시 네 차례다. <color=#D9B45A>매수</color>해라.");
         yield return Trade(PlayerAction.Buy);
 
         Step = 17;
-        yield return Talk("<color=#D9B45A>찌라시</color>를 써 봐. 다음 캔들을 모두에게 보여 주고 버린다.");
+        yield return Talk("<color=#D9B45A>찌라시</color>를 써 봐라. 다음 캔들을 모두에게 보여 주고 버린다.");
         yield return Use(ItemType.Rumor);
 
         Step = 18;
-        yield return Talk("상승이 버려졌다. 남은 한 장은 하락이다. <color=#D9B45A>매도</color>해.");
+        yield return Talk("상승이 버려졌다. 남은 한 장은 하락이다. <color=#D9B45A>매도</color>해라.");
         int before = game.Clown.Balance;
         yield return Trade(PlayerAction.Sell);
 
         Step = 19;
         yield return Look(clownBalanceArea, $"광대 잔고 {before} → {game.Clown.Balance}", Side.Below);
         yield return Talk("나머지 아이템은 폰에서 고르면 설명이 나온다.");
-        yield return Type("이제 진짜다. 3라운드를 이겨라.");
+        yield return Talk("연습은 끝이다. 진짜 판에서 보지.");   // tutorial 169: 마지막 줄을 넘기면 타이틀로
     }
 
     // 말을 멈추면 미뤄 둔 덱 공개 연출이 시작됨 → 끝날 때까지

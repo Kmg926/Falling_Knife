@@ -40,7 +40,7 @@ public class ClownSpeechView : MonoBehaviour
         new Entry { line = ClownLine.Laugh,           text = "하하." },
         new Entry { line = ClownLine.ChartDone,       text = "…그렇군." },
         new Entry { line = ClownLine.RumorDone,       text = "봤나?" },
-        new Entry { line = ClownLine.HaltDone,        text = "넌 한 번 쉬어." },
+        new Entry { line = ClownLine.HaltDone,        text = "넌 한 번 쉬어라." },
         new Entry { line = ClownLine.LotteryHeal,     text = "운이 좋군." },
         new Entry { line = ClownLine.LotteryLeverage, text = "판을 키운다." },
         new Entry { line = ClownLine.LotteryItem,     text = "하나 더." },

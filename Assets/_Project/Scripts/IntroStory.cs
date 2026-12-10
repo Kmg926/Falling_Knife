@@ -36,8 +36,8 @@ public class IntroStory : MonoBehaviour
     {
         "……또 한 명 왔군.",
         "너도 나도 더 잃을 게 없으니 여기 앉아 있는 거 아닌가?",
-        "규칙은 간단해. 다음 캔들을 들고 있을지, 나한테 넘길지.",
-        "떨어지는 칼은 잡는 게 아니야. 남한테 넘기는 거지.",
+        "규칙은 간단하다. 다음 캔들을 들고 있을지, 나한테 넘길지.",
+        "떨어지는 칼은 잡는 게 아니다. 남한테 넘기는 거다.",
     };
 
     [Header("준비됐나? 예/아니오 (intro-story 78, Grilling Q3·Q8·Q9)")]
@@ -46,7 +46,7 @@ public class IntroStory : MonoBehaviour
     [SerializeField] TMP_Text[] choiceTexts;     // 0 = 예, 1 = 아니오
     [SerializeField] string[] choiceLabels = { "예", "아니오" };
     // 무엇을 골라도 시작한다. 고른 뒤 광대의 대답만 다르다
-    [SerializeField] string[] replies = { "좋아. 시작하지.", "...상관없다. 칼은 이미 떨어지고 있으니." };
+    [SerializeField] string[] replies = { "좋아. 시작하지.", "…상관없다. 칼은 이미 떨어지고 있으니." };
     [SerializeField] Color selectedColor = new Color32(0xD9, 0xB4, 0x5A, 255);   // gold2 (타이틀 메뉴와 같음)
     [SerializeField] Color normalColor = new Color32(0xA3, 0x9A, 0x8C, 255);     // cream0
 

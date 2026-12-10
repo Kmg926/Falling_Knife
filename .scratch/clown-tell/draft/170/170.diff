@@ -1,0 +1,143 @@
+diff --git a/Assets/_Project/Scripts/ClownLine.cs b/Assets/_Project/Scripts/ClownLine.cs
+index 1cc71c2..000444c 100644
+--- a/Assets/_Project/Scripts/ClownLine.cs
++++ b/Assets/_Project/Scripts/ClownLine.cs
+@@ -1 +1 @@
+-// 광대가 말할 대사의 종류 (clown-tell 80). 판정 코드(GameManager)는 "어떤 순간인지"만 이 이름으로 알리고,
++// 광대가 말할 대사의 종류 (clown-tell 80). 주석의 대사는 참고용 — 실제 글은 Scene 표(clown-tell 170에서 맞춤). 판정 코드(GameManager)는 "어떤 순간인지"만 이 이름으로 알리고,
+@@ -7,6 +7,6 @@ public enum ClownLine
+-    Sell,          // "매도. 너한테 넘기지."
+-    UseChart,      // "차트 분석을 쓰지."
+-    UseRumor,      // "찌라시를 쓰지."
+-    UseHalt,       // "거래 정지를 쓰지."
+-    UseLottery,    // "복권을 쓰지."
+-    Halted,        // 광대가 거래 정지로 차례를 건너뜀 "…한 번 쉬지." (Spec 제안 3)
++    Sell,          // "매도. 너한테 넘긴다."
++    UseChart,      // "차트 분석을 쓰겠다."
++    UseRumor,      // "찌라시를 쓰겠다."
++    UseHalt,       // "거래 정지를 쓰겠다."
++    UseLottery,    // "복권을 쓰겠다."
++    Halted,        // 광대가 거래 정지로 차례를 건너뜀 "…한 번 쉰다." (Spec 제안 3)
+@@ -16,3 +16,3 @@ public enum ClownLine
+-    Hurt,          // 광대가 맞음(광대 매수+하락, 내 매도+하락) "…칫."
+-    Gotcha,        // 광대 매도 + 하락 = 내가 맞음 "잘 받았지?"
+-    NothingHappened, // 광대 매도 + 상승 "흥. 아무 일도 없군."
++    Hurt,          // 광대가 맞음(광대 매수+하락, 내 매도+하락) "…"
++    Gotcha,        // 광대 매도 + 하락 = 내가 맞음 "잘 받았나?"
++    NothingHappened, // 광대 매도 + 상승 "아무 일도 없군."
+@@ -21,2 +21,2 @@ public enum ClownLine
+-    RumorDone,     // 찌라시 뒤 "다들 봤지?"
+-    HaltDone,      // 거래 정지 뒤 "넌 한 번 쉬어."
++    RumorDone,     // 찌라시 뒤 "봤나?"
++    HaltDone,      // 거래 정지 뒤 "넌 한 번 쉬어라."
+@@ -24 +24 @@ public enum ClownLine
+-    LotteryLeverage, // 복권 레버리지 +1 "판을 키우지."
++    LotteryLeverage, // 복권 레버리지 +1 "판을 키운다."
+@@ -29 +29 @@ public enum ClownLine
+-    UseDividend,   // "배당금을 받지."
++    UseDividend,   // "배당금을 쓰겠다."
+@@ -38 +38 @@ public enum ClownLine
+-    UseTakeover,   // "네 것도 내 거다."
++    UseTakeover,   // "적대적 인수. 네 걸 가져간다."
+diff --git a/Assets/_Project/Scripts/ClownSpeechView.cs b/Assets/_Project/Scripts/ClownSpeechView.cs
+index d29131e..172a0e0 100644
+--- a/Assets/_Project/Scripts/ClownSpeechView.cs
++++ b/Assets/_Project/Scripts/ClownSpeechView.cs
+@@ -43 +43 @@ public class ClownSpeechView : MonoBehaviour
+-        new Entry { line = ClownLine.HaltDone,        text = "넌 한 번 쉬어." },
++        new Entry { line = ClownLine.HaltDone,        text = "넌 한 번 쉬어라." },
+diff --git a/Assets/_Project/Scripts/IntroStory.cs b/Assets/_Project/Scripts/IntroStory.cs
+index 646ffb4..925c391 100644
+--- a/Assets/_Project/Scripts/IntroStory.cs
++++ b/Assets/_Project/Scripts/IntroStory.cs
+@@ -39,2 +39,2 @@ public class IntroStory : MonoBehaviour
+-        "규칙은 간단해. 다음 캔들을 들고 있을지, 나한테 넘길지.",
+-        "떨어지는 칼은 잡는 게 아니야. 남한테 넘기는 거지.",
++        "규칙은 간단하다. 다음 캔들을 들고 있을지, 나한테 넘길지.",
++        "떨어지는 칼은 잡는 게 아니다. 남한테 넘기는 거다.",
+@@ -49 +49 @@ public class IntroStory : MonoBehaviour
+-    [SerializeField] string[] replies = { "좋아. 시작하지.", "...상관없다. 칼은 이미 떨어지고 있으니." };
++    [SerializeField] string[] replies = { "좋아. 시작하지.", "…상관없다. 칼은 이미 떨어지고 있으니." };
+diff --git a/Assets/_Project/Scripts/ResultPanel.cs b/Assets/_Project/Scripts/ResultPanel.cs
+index 1b7be55..a8a59ae 100644
+--- a/Assets/_Project/Scripts/ResultPanel.cs
++++ b/Assets/_Project/Scripts/ResultPanel.cs
+@@ -59 +59 @@ public class ResultPanel : MonoBehaviour
+-    [SerializeField, TextArea(1, 2)] string[] lightLines = { "다음 손님이 오면… 네가 말해 줘." };
++    [SerializeField, TextArea(1, 2)] string[] lightLines = { "다음 손님이 오면… 네가 말해라." };
+diff --git a/Assets/_Project/Scripts/TutorialGuide.cs b/Assets/_Project/Scripts/TutorialGuide.cs
+index 012ae22..10952c2 100644
+--- a/Assets/_Project/Scripts/TutorialGuide.cs
++++ b/Assets/_Project/Scripts/TutorialGuide.cs
+@@ -217,2 +217 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Choose("계속", "시작", "타이틀");
+-        bool start = Choice == 1;
++        yield return Choose("계속", "타이틀");   // tutorial 169: 끝나면 실전 대신 늘 타이틀로
+@@ -227,2 +225,0 @@ public class TutorialGuide : MonoBehaviour
+-            yield return Choose("시작", "타이틀");
+-            start = Choice == 0;
+@@ -231,8 +228,2 @@ public class TutorialGuide : MonoBehaviour
+-        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 실전·타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
+-        if (start)
+-        {
+-            IntroStory.PlayNext = true;                  // 실전은 시작 스토리부터(Q9)
+-            Time.timeScale = 1f;
+-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+-        }
+-        else game.GoToTitle();
++        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
++        game.GoToTitle();
+@@ -245,2 +236,2 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("연습이다. 오늘은 잃을 게 없어.",
+-                          "이번 덱을 보여 주지. 잘 봐 둬.");
++        yield return Talk("연습이다. 오늘은 잃을 게 없다.",
++                          "이번 덱을 보여 주지. 잘 봐 둬라.");
+@@ -251 +242 @@ public class TutorialGuide : MonoBehaviour
+-                          "순서는 아무도 몰라. 남은 건 직접 세.");
++                          "순서는 아무도 모른다. 남은 건 직접 세라.");
+@@ -268 +259 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("레버리지만큼 더 잃었지. 이제 0으로 돌아가고, 내 차례다.");
++        yield return Talk("레버리지만큼 더 잃었군. 레버리지는 0으로, 이제 내 차례다.");
+@@ -273 +264 @@ public class TutorialGuide : MonoBehaviour
+-                          "이번엔 네가 <color=#D9B45A>매도</color>해. 캔들을 나한테 넘기는 거다.");
++                          "이번엔 네가 <color=#D9B45A>매도</color>해라. 캔들을 나한테 넘기는 거다.");
+@@ -279 +270 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("떨어지면 받은 쪽이 잃는다. 매도하면 차례는 늘 넘어간다.");
++        yield return Talk("……넘긴 캔들이 떨어지면 받은 쪽이 잃는다. 매도하면 차례는 늘 넘어간다.");
+@@ -284 +275 @@ public class TutorialGuide : MonoBehaviour
+-                          "오르는 동안은 계속 <color=#D9B45A>매수</color>할 수 있다. 두 번 해 봐.");
++                          "오르는 동안은 계속 <color=#D9B45A>매수</color>할 수 있다. 두 번 해 봐라.");
+@@ -289 +280 @@ public class TutorialGuide : MonoBehaviour
+-                          "상승 4장은 다 나왔다. 남은 한 장은 뭘까? 나한테 넘겨.");
++                          "상승 4장은 다 나왔다. 남은 한 장은 뭐겠나? 나한테 넘겨라.");
+@@ -295,2 +286,2 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("내 잔고가 0이다. 상대를 0으로 만들면 이긴다.");
+-        yield return Type("기본은 끝이다. 아이템도 배울래?");
++        yield return Talk("내 잔고가 바닥났다. 상대를 0으로 만들면 이긴다.");
++        yield return Type("기본은 끝이다. 아이템도 배우겠나?");
+@@ -304 +295 @@ public class TutorialGuide : MonoBehaviour
+-                          "레버리지는 이제 바뀔 때만 보인다. 직접 기억해.");
++                          "레버리지는 이제 바뀔 때만 보인다. 직접 기억해라.");
+@@ -308 +299 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("폰을 열어 <color=#D9B45A>차트 분석</color>을 써 봐. 다음 캔들은 너만 본다.");
++        yield return Talk("폰을 열어 <color=#D9B45A>차트 분석</color>을 써 봐라. 다음 캔들은 너만 본다.");
+@@ -312,2 +303,2 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("상승이군. 그대로 넘기면 아무 일도 없지.",
+-                          "<color=#D9B45A>작전</color>을 써. 캔들이 뒤집힌다.");
++        yield return Talk("상승이군. 그대로 넘기면 아무 일도 없다.",
++                          "<color=#D9B45A>작전</color>을 써라. 캔들이 뒤집힌다.");
+@@ -317 +308 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("이제 하락이다. 나한테 <color=#D9B45A>매도</color>해.");
++        yield return Talk("이제 하락이다. 나한테 <color=#D9B45A>매도</color>해라.");
+@@ -330 +321 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("내가 잃었군. 다시 네 차례다. <color=#D9B45A>매수</color>해.");
++        yield return Talk("내가 잃었군. 다시 네 차례다. <color=#D9B45A>매수</color>해라.");
+@@ -334 +325 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("<color=#D9B45A>찌라시</color>를 써 봐. 다음 캔들을 모두에게 보여 주고 버린다.");
++        yield return Talk("<color=#D9B45A>찌라시</color>를 써 봐라. 다음 캔들을 모두에게 보여 주고 버린다.");
+@@ -338 +329 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Talk("상승이 버려졌다. 남은 한 장은 하락이다. <color=#D9B45A>매도</color>해.");
++        yield return Talk("상승이 버려졌다. 남은 한 장은 하락이다. <color=#D9B45A>매도</color>해라.");
+@@ -345 +336 @@ public class TutorialGuide : MonoBehaviour
+-        yield return Type("이제 진짜다. 3라운드를 이겨라.");
++        yield return Talk("연습은 끝이다. 진짜 판에서 보지.");   // tutorial 169: 마지막 줄을 넘기면 타이틀로

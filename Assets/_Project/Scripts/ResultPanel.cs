@@ -56,7 +56,7 @@ public class ResultPanel : MonoBehaviour
     [SerializeField] GameObject clownNose;           // 142: 테이블 위 빨간 코(평소 꺼짐)
     [SerializeField] RectTransform[] hideWhenGone;   // 광대가 떠나면 숨길 것: 광대 폰·말풍선
     [SerializeField, TextArea(1, 2)] string[] darkLines = { "……칼을 넘길 줄 아는군.", "이 자리는 이제 네 거다." };
-    [SerializeField, TextArea(1, 2)] string[] lightLines = { "다음 손님이 오면… 네가 말해 줘." };
+    [SerializeField, TextArea(1, 2)] string[] lightLines = { "다음 손님이 오면… 네가 말해라." };
     [SerializeField] float seatPause = 0.8f;         // 불 켜진 뒤 빈 자리를 보는 시간
     [SerializeField] float afterLastLine = 0.6f;     // 마지막 대사 뒤 최종 화면까지
 

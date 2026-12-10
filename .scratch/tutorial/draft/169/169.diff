@@ -1,0 +1,32 @@
+diff --git a/Assets/_Project/Scripts/TutorialGuide.cs b/Assets/_Project/Scripts/TutorialGuide.cs
+index 012ae22..ac8b594 100644
+--- a/Assets/_Project/Scripts/TutorialGuide.cs
++++ b/Assets/_Project/Scripts/TutorialGuide.cs
+@@ -216,4 +216,3 @@ public class TutorialGuide : MonoBehaviour
+         yield return BasicPart();
+-        yield return Choose("계속", "시작", "타이틀");
+-        bool start = Choice == 1;
++        yield return Choose("계속", "타이틀");   // tutorial 169: 끝나면 실전 대신 늘 타이틀로
+         if (Choice == 0)
+@@ -226,14 +225,6 @@ public class TutorialGuide : MonoBehaviour
+             yield return ItemPart();
+-            yield return Choose("시작", "타이틀");
+-            start = Choice == 0;
+         }
+ 
+-        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 실전·타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
+-        if (start)
+-        {
+-            IntroStory.PlayNext = true;                  // 실전은 시작 스토리부터(Q9)
+-            Time.timeScale = 1f;
+-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+-        }
+-        else game.GoToTitle();
++        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
++        game.GoToTitle();
+     }
+@@ -344,3 +335,3 @@ public class TutorialGuide : MonoBehaviour
+         yield return Talk("나머지 아이템은 폰에서 고르면 설명이 나온다.");
+-        yield return Type("이제 진짜다. 3라운드를 이겨라.");
++        yield return Talk("연습은 끝이다. 진짜 판에서 보자.");   // tutorial 169: 마지막 줄을 넘기면 타이틀로
+     }
