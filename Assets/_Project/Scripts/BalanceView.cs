@@ -15,7 +15,7 @@ public class BalanceView : MonoBehaviour
     [SerializeField] bool isPlayer;
 
     [Header("보드 한 장")]
-    [SerializeField] Image tensDigit;          // 십의 자리(10 이상일 때만)
+    [SerializeField] Image tensDigit;          // 십의 자리. 172: 늘 켜져 있고 한 자리 잔고면 획이 모두 꺼진 칸(전광판 칸이 늘었다 줄었다 하지 않게)
     [SerializeField] Image onesDigit;          // 일의 자리
     [SerializeField] Image[] cells;            // 칸 10개(아래부터)
     [SerializeField] TMP_Text deltaText;       // "▼2" / "▲1"
@@ -25,11 +25,12 @@ public class BalanceView : MonoBehaviour
 
     [Header("158: 자리(HUD 단위)")]
     [SerializeField] float barHeight = 24f;    // 막대 전체 높이. 칸 높이 = 이것 ÷ 시작 잔고(반 칸 = 그림 1도트 단위로 내림)
-    [SerializeField] float tensShift = 2.5f;   // 두 자리(10)일 때 일의 자리를 오른쪽으로 — "10"이 보드 가운데에 오게
 
     [Header("그림")]
     [SerializeField] Sprite[] digits;          // 0~9 평소 색
     [SerializeField] Sprite[] dangerDigits;    // 0~9 빨강
+    [SerializeField] Sprite digitOff;          // 172: 획이 모두 꺼진 칸(평소)
+    [SerializeField] Sprite dangerDigitOff;    // 172: 〃(빨강 세트)
     [SerializeField] Sprite cellOn;
     [SerializeField] Sprite cellOff;
     [SerializeField] Sprite cellHit;           // 잃는 칸 깜빡임
@@ -57,7 +58,6 @@ public class BalanceView : MonoBehaviour
     bool flashDown;            // true = 잃은 칸(빨강), false = 회복 칸
     float flashUntil = -1f, deltaUntil = -1f;
     int laidOut = -1;          // 158: 지금 칸 높이를 맞춘 시작 잔고
-    Vector2 onesHome;          // 158: 한 자리일 때 일의 자리 자리
     Vector2 barBottom;         // 158: 막대 왼쪽 아래(Scene의 첫 칸 아래)
 
     // 158: 시작 잔고가 라운드(튜토리얼 5·4)마다 달라서, 같은 막대 높이를 그 수로 나눠 칸을 아래부터 쌓음
@@ -66,7 +66,6 @@ public class BalanceView : MonoBehaviour
         if (cap == laidOut || cap <= 0) return;
         if (laidOut < 0)   // 처음 한 번: Scene에 놓은 자리를 기억(다른 스크립트의 Awake가 Refresh를 먼저 불러도 되게 Awake 대신 여기서)
         {
-            onesHome = onesDigit.rectTransform.anchoredPosition;
             barBottom = cells[0].rectTransform.anchoredPosition;   // 칸 기준점 = 왼쪽 아래
         }
         laidOut = cap;
@@ -125,10 +124,9 @@ public class BalanceView : MonoBehaviour
         bool danger = isPlayer && b <= dangerBalance;
         bool red = danger && (now % dangerPeriod) < dangerPeriod * 0.75f;
         Sprite[] set = red ? dangerDigits : digits;
-        tensDigit.enabled = b >= 10;
-        if (b >= 10) tensDigit.sprite = set[(b / 10) % 10];
+        // 172: 숫자 칸 두 개는 Scene 자리에 고정. 한 자리 잔고면 십의 자리는 꺼진 칸
+        tensDigit.sprite = b >= 10 ? set[(b / 10) % 10] : (red ? dangerDigitOff : digitOff);
         onesDigit.sprite = set[b % 10];
-        onesDigit.rectTransform.anchoredPosition = onesHome + new Vector2(b >= 10 ? tensShift : 0f, 0f);
 
         // 칸: 시작 잔고만큼 보이고, 남은 만큼 켜짐. 방금 바뀐 칸은 깜빡임
         bool flashing = now < flashUntil;

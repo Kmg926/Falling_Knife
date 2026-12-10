@@ -240,12 +240,14 @@ def screen_body(cv, x0, flip, line):
 
 
 def screen_digit(pal, d, face, edge, off):
+    """d = "0"~"9", 또는 "off"(172: 획이 모두 꺼진 칸 — 잔고가 한 자리일 때 십의 자리)"""
+    lit = SEGS.get(d, "")
     cv = Canvas(pal, 26, 46)
     for k, mask in seg_masks(26, 46, t=5).items():
-        if k not in SEGS[d]:
+        if k not in lit:
             cv.fill(mask, off)
     for k, mask in seg_masks(26, 46, t=5).items():
-        if k in SEGS[d]:
+        if k in lit:
             cv.fill(mask, edge)
             cv.fill(mask & ~P.outline_of(~mask, 1), face)
     return cv.rgba()
@@ -268,7 +270,7 @@ def screen(pal):
         cv = Canvas(pal, W, H)
         screen_body(cv, x0, flip, line)
         files[f"wall-board-{name}"] = cv.rgba()[(TOP - 2) * 2:(TOP + 48) * 2, x0 * 2:x0 * 2 + 128]
-    for d in "0123456789":
+    for d in [*"0123456789", "off"]:
         files[f"wall-digit-{d}"] = blue_light(pal, screen_digit(pal, d, "cream2", "navy2", "bg0"))
         files[f"wall-digit-red-{d}"] = screen_digit(pal, d, "red4", "red3", "bg0")
     files["wall-cell-mine"] = blue_light(pal, screen_cell(pal, "navy2", "navy", "cream2"))

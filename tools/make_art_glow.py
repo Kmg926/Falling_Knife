@@ -29,6 +29,8 @@ M = 8
 
 def halo(img, lit, sigma, peak):
     """img(RGBA) 위에 lit 도트의 번짐을 더함. 가장 진한 곳의 투명도 = peak. 빛나는 도트 자체는 그대로"""
+    if not lit.any():                                   # 172: 꺼진 숫자 칸 — 번질 빛이 없음
+        return img
     m = lit.astype(float)
     d = blur(m, sigma)
     a = d / d.max() * peak
