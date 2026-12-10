@@ -141,13 +141,17 @@ def ticker_board(cv):
         cv.fill(rect(cv, cx - 2, y0 - 3, cx + 3, y0), "gray0")
 
 
-def spotlight(cv, cx, flip):
-    """천장 배관에 매달린 무대 조명(꺼진 듯 어둡게): 광대 쪽 아래를 향한 원통 + 앞 렌즈(옆에서 본 납작한 타원) + 빛가리개 2장.
+# 벽 조명 (걸이 x, 비추는 곳 = 잔고 보드 한가운데). 165: x 150·490에서 바깥으로 밀고, 광대 쪽이 아니라 보드를 향하게
+SPOTS = {"mine": (120, (192, 120)), "clown": (524, (452, 120))}
+
+
+def spotlight(cv, cx, aim):
+    """천장 배관에 매달린 무대 조명(꺼진 듯 어둡게): aim을 향한 원통 + 앞 렌즈(옆에서 본 납작한 타원) + 빛가리개 2장.
     처음엔 렌즈가 정면 동그라미 + 빛줄기라 벽에 커다란 얼굴(눈·웃는 입)처럼 보였음 → 빛줄기 없앰, 렌즈를 옆으로 돌림."""
     yy, xx = yx()
     thick_line(cv, (cx, 26), (cx, 38), 'gray0', 2)                       # 걸이
     c = np.array([cx, 52.0])
-    d = np.array([320.0, 170.0]) - c
+    d = np.array(aim, float) - c
     d /= np.linalg.norm(d)
     n = np.array([-d[1], d[0]])
     L, Rr = 15.0, 11.0
@@ -235,8 +239,8 @@ def room(pal, style):
     wall(cv, WALL[style])
     ticker_board(cv)
     pipes(cv)
-    spotlight(cv, 150, flip=False)
-    spotlight(cv, 490, flip=True)
+    for cx, aim in SPOTS.values():
+        spotlight(cv, cx, aim)
     server_rack(cv)
     cabinet(cv)
     return cv

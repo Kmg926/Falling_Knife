@@ -2,8 +2,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+// 163(2026-12-11, 사용자 "어두울 때 안 보일 수 있으니 전자 표시라는 연출"): 화이트보드 → 스스로 빛나는 전자 화면.
+//   라운드가 시작되면 칸이 아래부터 차오르며 켜진다.
 // 벽 실적 보드 한 장(balance-board 158, 2026-12-11). 왼쪽 벽 = 나, 오른쪽 벽 = 광대 — Scene에 둘 두고 isPlayer로 구분. 읽기만 한다.
-// 보드마다: 큰 숫자(그림 바꿔 끼움) + 세로 막대(잔고 1 = 1칸, 칸 수 = 라운드 시작 잔고, 아래부터 쌓임, 잃은 칸은 점선 자국)
+// 보드마다: 큰 숫자(그림 바꿔 끼움) + 세로 막대(잔고 1 = 1칸, 칸 수 = 라운드 시작 잔고, 아래부터 쌓임, 잃은 칸은 꺼진 칸)
 //         + "▼n"/"▲n" 변화 글자 + "정지"(거래 정지 당함).
 // - 잔고가 줄면: 잃은 칸이 빨강으로 깜빡이다 꺼지고, "▼n"이 잠깐. 늘면(회복): 새 칸이 밝게 깜빡이다 켜지고 "▲n".
 // - 내 잔고 3 이하: 숫자가 빨강으로 천천히 깜빡임(긴장 색 — 전처럼 플레이어 쪽만, 12주차 Ticket 22).
@@ -42,6 +44,12 @@ public class BalanceView : MonoBehaviour
     [SerializeField] Color downColor = new Color32(0xA3, 0x28, 0x2B, 255);   // red2(밝은 보드 위라 어둡게)
     [SerializeField] Color upColor = new Color32(0x28, 0x5E, 0x3A, 255);     // green0
 
+    [Header("163: 전자 화면")]
+    [SerializeField] float bootStep = 0.07f;        // 라운드 시작: 칸 하나가 켜지는 간격
+
+    GameManager game;          // 163: 시작 스토리 중인지 읽기만
+    float bootAt;              // 163: 화면이 켜지기 시작한 때
+
     Participant who;
     Participant lastWho;       // 라운드가 바뀌면 다른 사람(새 Participant) → 깜빡임 없이 새 값
     int lastBalance;
@@ -73,6 +81,7 @@ public class BalanceView : MonoBehaviour
 
     public void Refresh(GameManager game)
     {
+        this.game = game;
         who = isPlayer ? game.Player : game.Clown;
         if (who == null) return;
         if (who == lastWho && who.Balance != lastBalance)
@@ -90,7 +99,11 @@ public class BalanceView : MonoBehaviour
             }
         }
         // qa 152: 새 라운드(새 Participant)면 지난 라운드의 깜빡임·"▼n"을 바로 끔
-        if (who != lastWho) flashUntil = deltaUntil = -1f;
+        if (who != lastWho)
+        {
+            flashUntil = deltaUntil = -1f;
+            bootAt = Time.time;   // 163: 새 라운드 = 화면이 다시 켜짐
+        }
         lastWho = who;
         lastBalance = who.Balance;
         Draw();
@@ -120,6 +133,8 @@ public class BalanceView : MonoBehaviour
         // 칸: 시작 잔고만큼 보이고, 남은 만큼 켜짐. 방금 바뀐 칸은 깜빡임
         bool flashing = now < flashUntil;
         bool blinkOn = (now % (flashStep * 2f)) < flashStep;
+        if (game.IsIntro) bootAt = now;   // 163: 시작 스토리 동안은 숨어 있으므로, 끝나고 보일 때부터 켜지게 미룸
+        int booted = bootStep > 0f ? (int)((now - bootAt) / bootStep) : cells.Length;   // 163: 지금까지 켜진 칸 수
         for (int i = 0; i < cells.Length; i++)
         {
             cells[i].enabled = i < cap;
@@ -127,7 +142,7 @@ public class BalanceView : MonoBehaviour
             if (flashing && i >= flashLo && i < flashHi)
                 cells[i].sprite = blinkOn ? (flashDown ? cellHit : cellHeal) : cellOff;
             else
-                cells[i].sprite = i < b ? cellOn : cellOff;
+                cells[i].sprite = i < b && i < booted ? cellOn : cellOff;
         }
 
         if (deltaText != null) deltaText.enabled = now < deltaUntil;

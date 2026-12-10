@@ -28,6 +28,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] PhoneView phoneView;              // item-phone 63: 테이블 위 접힌 폰 + 확대된 폰(옛 TableItemsView 자리)
     [SerializeField] ClownPhoneView clownPhone;        // item-phone 64: 광대 폰(광대 아이템 2×2, 사용 반짝임)
     [SerializeField] ClownSpeechView clownSpeech;      // clown-tell 80: 광대 말풍선
+    [SerializeField] TurnSpotView turnSpots;       // room-dress 165: 차례인 쪽 벽 조명
     // 피해 때 화면 전체를 덮는 반투명 빨강
     [SerializeField] Image damageFlash;
 
@@ -222,6 +223,7 @@ public class UIManager : MonoBehaviour
         phoneView.Refresh(game);
         clownPhone.Refresh(game);
         if (clownSpeech != null) clownSpeech.Refresh(game);   // clown-tell 80
+        if (turnSpots != null) turnSpots.Refresh(game);       // room-dress 165
 
         string choice = game.Selected == PlayerAction.Buy ? "[매수]  매도" : " 매수  [매도]";
         string message = game.IsRevealing ? "공개 중..." : game.LastResult;

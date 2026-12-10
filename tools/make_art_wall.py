@@ -3,8 +3,9 @@
 사용법 (C:\\Falling_Knife 에서):
     python tools/make_art_wall.py draft   # 시안 A·B·C, B를 양쪽으로 나눈 B2·B3(시작 잔고 10) (640x360, 투명 바탕)
     python tools/make_art_wall.py game    # 게임 그림(balance-board 158): 보드 2장·숫자 0~9 평소/빨강·칸 → Sprites/Board/wall-*.png
+    python tools/make_art_wall.py screen  # 163: 화이트보드 → 빛나는 전자 화면(같은 파일 이름 + 꺼진 칸 광대용)
 
-- 640 격자(지금 좌표 x2), 32색, 무작위 없음. 출력: .scratch/art/drafts/hd/wall/
+- 640 격자(지금 좌표 x2), 32색, 무작위 없음. (163의 파란 불빛 2색만 32색 밖) 출력: .scratch/art/drafts/hd/wall/
 - 벽 시세판 안(지금 좌표 x 48~272, y 20~98). 가운데는 광대가 가리므로 왼쪽·오른쪽만 쓴다.
 - 시안 값: 나 3/7, 광대 5/7. 이름 글자는 게임 글꼴로 따로 얹는다.
 """
@@ -211,7 +212,81 @@ def game(pal):
     return [out / f"{n}.png" for n in files]
 
 
+# ───────── 163: 전자 화면 (사용자 "어두울 때 안 보일 수 있으니 전자 표시라는 연출") ─────────
+# 팔레트의 남색은 어두운 화면에서 불빛으로 안 보여서, 켜진 파랑만 새 2색을 쓴다: 그릴 땐 navy2·cream2로 칠하고 마지막에 바꿈
+LED_BLUE, LED_BLUE_LIGHT = (92, 128, 224), (172, 198, 255)
+
+
+def blue_light(pal, img):
+    out = img.copy()
+    for name, rgb in (("navy2", LED_BLUE), ("cream2", LED_BLUE_LIGHT)):
+        out[(img[..., :3] == np.array(pal[name])).all(-1) & (img[..., 3] > 0), :3] = rgb
+    return out
+
+
+def screen_body(cv, x0, flip, line):
+    """전자 화면 몸통: 자리·크기는 화이트보드(body)와 같음. 어두운 유리 + 이름 밑줄 + 전원 불"""
+    x1, y0, y1 = x0 + 62, TOP, TOP + 46
+    for rx in (x0 + 10, x1 - 14):
+        box(cv, rx, y0 - 1.5, rx + 4, y0, "gray0", 1)
+    box(cv, x0 + 1.5, y0 + 2, x1 + 1.5, y1 + 2, "bg00", 4)
+    box(cv, x0, y0, x1, y1, "gray0", 4)
+    box(cv, x0 + 1, y0 + .5, x1 - 1, y0 + 1, "gray1")
+    box(cv, x0 + 2, y0 + 2, x1 - 2, y1 - 2, line, 3)
+    box(cv, x0 + 2.5, y0 + 2.5, x1 - 2.5, y1 - 2.5, "bg00", 2)
+    box(cv, x0 + 5, y0 + 13.5, x1 - 5, y0 + 14, line)
+    lx = x0 + 4 if flip else x1 - 5.5
+    box(cv, lx, y1 - 1.5, lx + 1.5, y1 - .5, "green2")
+
+
+def screen_digit(pal, d, face, edge, off):
+    cv = Canvas(pal, 26, 46)
+    for k, mask in seg_masks(26, 46, t=5).items():
+        if k not in SEGS[d]:
+            cv.fill(mask, off)
+    for k, mask in seg_masks(26, 46, t=5).items():
+        if k in SEGS[d]:
+            cv.fill(mask, edge)
+            cv.fill(mask & ~P.outline_of(~mask, 1), face)
+    return cv.rgba()
+
+
+def screen_cell(pal, face, edge, top=None):
+    """막대 칸 48x5(위 1줄·아래 2줄 고정, 가운데만 늘어남). top = 켜진 칸의 밝은 윗줄"""
+    cv = Canvas(pal, 48, 5)
+    yy = np.mgrid[0:5, 0:48][0]
+    cv.fill(yy < 4, face)
+    cv.fill(yy == 3, edge)
+    if top:
+        cv.fill(yy == 0, top)
+    return cv.rgba()
+
+
+def screen(pal):
+    files = {}
+    for name, x0, flip, line in (("mine", 64, False, "navy"), ("clown", 194, True, "red0")):
+        cv = Canvas(pal, W, H)
+        screen_body(cv, x0, flip, line)
+        files[f"wall-board-{name}"] = cv.rgba()[(TOP - 2) * 2:(TOP + 48) * 2, x0 * 2:x0 * 2 + 128]
+    for d in "0123456789":
+        files[f"wall-digit-{d}"] = blue_light(pal, screen_digit(pal, d, "cream2", "navy2", "bg0"))
+        files[f"wall-digit-red-{d}"] = screen_digit(pal, d, "red4", "red3", "bg0")
+    files["wall-cell-mine"] = blue_light(pal, screen_cell(pal, "navy2", "navy", "cream2"))
+    files["wall-cell-clown"] = screen_cell(pal, "red3", "red1", "red4")
+    files["wall-cell-off"] = screen_cell(pal, "bg0", "navy0")
+    files["wall-cell-off-clown"] = screen_cell(pal, "bg0", "bg1")
+    files["wall-cell-hit"] = screen_cell(pal, "cream2", "red4")
+    files["wall-cell-heal"] = screen_cell(pal, "green2", "green", "cream2")
+    for name, img in files.items():
+        write_png(GAME / f"{name}.png", img)
+    exact = [n for n in files if n != "wall-cell-mine" and not (n.startswith("wall-digit-") and "red" not in n)]
+    return [GAME / f"{n}.png" for n in exact]
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["screen"]:
+        pal = load_pal()
+        sys.exit(0 if check32(screen(pal), pal) else 1)
     if sys.argv[1:] == ["game"]:
         pal = load_pal()
         sys.exit(0 if check32(game(pal), pal) else 1)

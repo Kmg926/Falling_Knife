@@ -7,6 +7,7 @@
     python tools/make_art_monitor.py empty   # Ticket 153: 공개 중 깜빡이는 빈 캔들(초록·빨강)
     python tools/make_art_monitor.py slot    # Ticket 154: "다음" 창 없는 모니터, 모르는·비쳐 보이는 캔들, 버림 X, 넓은 기준선
     python tools/make_art_monitor.py stand   # Ticket 160: 목과 받침이 보이는 모니터(216x140)와 선택 테두리 → game160/
+    python tools/make_art_monitor.py base    # Ticket 166: 테이블 위에 놓인 받침(내 모니터·광대 모니터) → game166/
 
 - 640 격자(지금 좌표 x2), 팔레트 32색. 무작위 없음. 출력: .scratch/art/drafts/hd/monitor/
 - 모니터 그림 = 테두리 + 화면(주사선·가장자리 어둡게) + 위 줄 구분선 + 차트 칸(옅은 격자·가격 눈금·가운데 기준선 점선)
@@ -316,6 +317,63 @@ def make_stand(pal):
     return check32([dst / "terminal.png", dst / "monitor-outline.png"], pal)
 
 
+def plate_on_table(rgba, floor, rx, cy, ry, thick, neck, pal):
+    """테이블에 놓인 받침 하나를 rgba의 floor줄(앞판 아래 끝)부터 그림. 앞판은 그대로 덮여 있음.
+    둥근 판을 비스듬히 내려다본 모양: 윗면(가운데 cy, 반지름 rx·ry) + 앞면 두께 + 테이블 그림자. 목은 판 한가운데에 꽂힘."""
+    h, w = rgba.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w] + .5
+    below = yy > floor
+    side = np.abs(xx - w / 2)
+
+    def oval(c, a, b):
+        return (side / a) ** 4 + (np.abs(yy - c) / b) ** 2 <= 1
+
+    def put(region, name):
+        rgba[region & below] = (*pal[name], 255)
+
+    rgba[below] = 0
+    for grow, alpha in ((6, 90), (3, 170)):                              # 그림자: 바깥이 옅은 두 겹(점무늬 없음)
+        rgba[below & oval(cy + thick, rx + grow, ry + grow / 3)] = (*pal["bg00"], alpha)
+    top = oval(cy, rx, ry)
+    face = np.zeros((h, w), bool)
+    for k in range(1, thick + 1):
+        face |= oval(cy + k, rx, ry)
+    put(face, "bg0")
+    put(top, "gray0")
+    put(top & ~oval(cy - 1, rx, ry), "gray1")                            # 앞 모서리에 걸린 빛
+    put(((xx - w / 2 - 2) / (neck + 5)) ** 2 + ((yy - cy - 1) / 3.5) ** 2 <= 1, "bg0")   # 목이 판에 드리운 그늘(오른쪽 아래)
+    pillar = (side < neck) & (yy < cy + 1 + 1.5 * (1 - (side / neck) ** 2))             # 아래 끝이 둥근 기둥
+    put(pillar, "gray1")
+    put(pillar & (xx < w / 2 - neck + 3), "cream0")
+    put(pillar & (xx > w / 2 + neck * 0.5), "gray0")
+    put(pillar & (yy < floor + 1), "bg00")                               # 앞판 바로 밑 그늘
+    return rgba
+
+
+def make_base(pal):
+    """166(사용자 "받침 원근법 적용, 테이블 위에 올려져 있는 게 아닌 것 같아"): 160 받침은 테이블 앞 모서리(y 352)를 넘었고,
+    광대 모니터 받침은 윗면이 없는 막대였음. 내 앞판 아래 테두리를 1칸 줄여 자리를 내고, 받침 앞 끝은 y 349."""
+    import make_art_device as D
+    D.M_TOP, D.M_BEZEL_B = D.M_TOP + 6, D.M_BEZEL_B - 1
+    D.SCR = (D.SCR[0], D.SCR[1] + 6, D.SCR[2], D.SCR[3])
+    D.TICKER += 6
+    src = D.crt(pal, "A", next_box=False)
+    bh = (D.M_BEZEL_B - D.M_TOP) * 2
+    mine = np.zeros((140, src.w, 4), np.uint8)                           # 화면 y 220~360
+    bez = src.mask[:bh] & D.P.round_rect(src.w, src.h, 0, 0, src.w, bh, 6)[:bh]
+    mine[:bh][bez] = src.rgba()[:bh][bez]
+    plate_on_table(mine, bh, 58, 117, 9, 3, 15, pal)
+    clown = D.crt_back(pal, "A").rgba().copy()                           # 화면 y 136~216, 앞판 아래 끝 = 68줄
+    plate_on_table(clown, 68, 36, 71, 5, 2, 11, pal)
+    dst = OUT / "game166"
+    dst.mkdir(parents=True, exist_ok=True)
+    files = [dst / f"{n}.png" for n in ("terminal", "monitor-outline", "clown-monitor")]
+    for f, img in zip(files, (mine, D.crt_outline(pal).rgba(), clown)):
+        write_png(f, img)
+    print("앞판 높이", bh, "테두리", D.crt_outline(pal).h)
+    return check32(files, pal)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "draft":
@@ -328,6 +386,8 @@ if __name__ == "__main__":
         sys.exit(0 if make_slot(load_pal()) else 1)
     if cmd == "stand":
         sys.exit(0 if make_stand(load_pal()) else 1)
+    if cmd == "base":
+        sys.exit(0 if make_base(load_pal()) else 1)
     if cmd == "empty":
         sys.exit(0 if make_empty(load_pal()) else 1)
     print(__doc__)

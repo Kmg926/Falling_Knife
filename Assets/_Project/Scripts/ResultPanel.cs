@@ -85,7 +85,7 @@ public class ResultPanel : MonoBehaviour
 
     // ── 149(Grilling Q49~Q56): 결과 화면 뒤에 방이 어둡게 남는다 ──
     [Header("149: 결과 화면 뒤 방")]
-    [SerializeField] float roomDim = 0.6f;           // 방을 덮는 막의 투명도(승리·패배 같음, Q50)
+    [SerializeField] float roomDim = 0.35f;          // 방을 덮는 막의 투명도(승리·패배 같음, Q50). 163: 방이 어두워져 0.6 → 0.35
     [SerializeField] GameObject[] hideOnResult;      // 결과 화면에서 숨길 것: 잔고 전광판·폰·라운드 글자·단말기 등(Q56)
     [SerializeField] Color defeatGlowDark = new Color32(0x1E, 0x06, 0x06, 255);   // bg1 — 붉은 빛이 가장 약할 때
     [SerializeField] Color defeatGlowBright = new Color32(0x4E, 0x1A, 0x19, 255); // red0 — 가장 밝을 때
@@ -363,7 +363,7 @@ public class ResultPanel : MonoBehaviour
             if (victoryFx != null) victoryFx.Begin(true);
             audioManager.PlayCoins();
         }
-        // 149: 단색이 아니라 roomDim(60%)까지만 — 불 켜진 방·빈 의자·코가 뒤에 남음(Q37 뒤집음)
+        // 149: 단색이 아니라 roomDim까지만 — 불 켜진 방·빈 의자·코가 뒤에 남음(Q37 뒤집음)
         for (float t = 0f; t < darkenSeconds && !game.SkipRequested; t += Time.deltaTime)
         {
             SetBackgroundAlpha(roomDim * t / darkenSeconds);
