@@ -4,7 +4,7 @@ using UnityEngine;
 // 레버리지 상자: 불꽃 3개(켜진 수 = 레버리지), "2/3", "다음 피해 3". 읽기만 한다.
 // device-art 110(사용자 2026-11-27 "레버리지를 숨겨보자" → "바뀔 때만 잠깐" 채택):
 // 평소엔 숨기고, 레버리지 값이 바뀔 때만 상자 전체가 나타났다가(0.25초) showSeconds 동안 보이고 사라진다.
-// 튜토리얼 판에선 광대가 이 상자를 가리키며 설명하므로 늘 보인다.
+// 튜토리얼 1부에선 광대가 이 상자를 가리키며 설명하므로 늘 보인다.
 public class LeverageView : MonoBehaviour
 {
     [SerializeField] SpriteRenderer[] flames;   // 왼쪽부터 3개
@@ -21,7 +21,7 @@ public class LeverageView : MonoBehaviour
 
     int lastValue = -1;      // 처음 Refresh 전 = -1(판 시작 때 0은 "바뀜"으로 안 침)
     float shownUntil = -1f;  // 이 시각(Time.time)까지 보임
-    bool pinned;             // 튜토리얼 = 늘 보임
+    bool pinned;             // 튜토리얼 1부 = 늘 보임
     float alpha = -1f;       // 지금 보이는 정도(0~1), -1 = 아직 한 번도 안 칠함
 
     public void Refresh(GameManager game)
@@ -38,7 +38,7 @@ public class LeverageView : MonoBehaviour
         // 값이 바뀌었으면(오름·0으로 돌아감 모두) 지금부터 보이기 시작
         if (lastValue >= 0 && value != lastValue) shownUntil = Time.time + fadeSeconds + showSeconds;
         lastValue = value;
-        pinned = game.IsTutorial;
+        pinned = game.IsTutorial && !game.IsTutorialItems;   // tutorial 157: 2부는 실전처럼 바뀔 때만
     }
 
     void Update()

@@ -25,7 +25,8 @@ public class TutorialGuide : MonoBehaviour
     [SerializeField] TMP_Text lineText;
     [SerializeField] GameObject nextMark;         // ▼
     [SerializeField] GameObject choicesRoot;      // 끝 선택(시작 / 타이틀)
-    [SerializeField] TMP_Text[] choiceTexts;
+    [SerializeField] TMP_Text[] choiceTexts;      // 시작 스토리의 예/아니오 자리 2개
+    [SerializeField] TMP_Text moreChoice;         // tutorial 157: 선택지가 3개일 때만 켜는 맨 왼쪽 자리
     [SerializeField] CanvasGroup skipHint;
     [SerializeField] Image skipFill;
 
@@ -51,7 +52,12 @@ public class TutorialGuide : MonoBehaviour
     [SerializeField] RectTransform buyButton;
     [SerializeField] RectTransform sellButton;
     [SerializeField] RectTransform phoneButton;
-    [SerializeField] RectTransform firstSlot;     // 폰 목록 첫 칸(차트 분석)
+    [SerializeField] RectTransform firstSlot;     // 폰 목록 첫 칸(각본상 쓸 아이템이 늘 여기 있음)
+    // tutorial 156·157: 모니터의 "다음"·"직전", 테이블 위 광대 폰
+    [SerializeField] RectTransform nextArea;
+    [SerializeField] RectTransform lastArea;
+    [SerializeField] RectTransform clownPhone;
+    [SerializeField] float resultSeconds = 1.6f;  // 아이템을 쓴 뒤 결과 판(1.5초)을 다 보고 대사
     [SerializeField] RectTransform useButton;     // 폰 상세의 사용 버튼
     // "여기를 봐"(Look): 대화창이 화면 아래를 가려서, 잠깐 숨기고 이 자리를 가리킨다
     [SerializeField] RectTransform leverageArea;
@@ -77,13 +83,14 @@ public class TutorialGuide : MonoBehaviour
 
     public bool IsActive { get; private set; }
     public int Step { get; private set; }          // 지금 단계(테스트·기록용)
-    public int Choice { get; private set; }        // 끝 선택: 0 = 시작, 1 = 타이틀
+    public int Choice { get; private set; }        // 지금 고른 선택지 번호(왼쪽부터 0)
     public bool IsChoosing { get; private set; }
 
-    // 할 일 종류: 없음 / 매수·매도(모니터에서) / 폰에서 차트 분석
+    // 할 일 종류: 없음 / 매수·매도(모니터에서) / 폰에서 아이템 하나 쓰기
     enum Task { None, Trade, Phone }
     Task task;
     PlayerAction taskAction;
+    ItemType taskItem;
 
     bool talking;      // 대화창이 떠 있고 입력을 받는 중
     bool advance;      // 다음 줄(Enter·클릭 누름, Space 짧게 뗌)
@@ -198,100 +205,150 @@ public class TutorialGuide : MonoBehaviour
         return img;
     }
 
-    // ───────────── 단계 (Spec 2) ─────────────
+    // ───────────── 단계 (spec-2.md 2) ─────────────
     IEnumerator Run()
     {
         yield return null;   // GameManager.Start(튜토리얼 라운드 준비)가 먼저 돌게 한 프레임
         yield return FadeBlack(1f, 0f, fadeInSeconds);   // polish-fx 129: 검정 → 밝아짐(시작 스토리와 같은 1초), 다 밝아진 뒤 첫 대사
 
-        Step = 0;
-        yield return Talk("연습이다. 오늘은 잃을 게 없어.",
-                          "규칙은 직접 해 보면서 배운다. 먼저 이번 덱을 보여 주지.");
-        Release();                                       // → 덱 공개 연출이 시작됨
-        yield return null;
-        while (game.IsPresenting) yield return null;
-
-        Step = 1;
-        // 사용자 정정(2026-11-23): 모니터는 남은 개수를 보여 주지 않는다 — 개수는 덱을 채울 때 공개 연출로만
-        yield return Talk($"방금 본 게 이번 덱이다. {game.Deck.Remaining}장, 하락 {game.Deck.RemainingDown}장·상승 {game.Deck.RemainingUp}장.",
-                          "개수는 덱을 채울 때 한 번만 보여 준다. 순서는 아무도 몰라. 몇 장 남았는지는 직접 세어 둬.");
-        yield return Look(monitorButton, "모니터: 공개된 캔들이 여기 그려진다");
-        yield return Talk("매수·매도도 이 모니터를 열어서 고른다.");
-
-        Step = 2;
-        yield return Talk("먼저 <color=#D9B45A>매수</color>. 다음 캔들을 네가 들고 간다.",
-                          "오르면 레버리지가 1 쌓이고, 네 차례가 계속된다.");
-        yield return Act(Task.Trade, PlayerAction.Buy, 1);
-        yield return Talk("올랐군.");
-        yield return Look(leverageArea, $"레버리지 {game.Leverage.Value} · 잔고 −{1 + game.Leverage.Value}");
-        // 사용자: 피해를 수식(1 + 레버리지)으로 말하지 않기 → 레버리지 상자의 "잔고 −N"을 가리키고 "판이 커진다"로
-        yield return Talk($"오를 때마다 레버리지가 쌓인다. 하락하면 저기 적힌 <color=#D9B45A>잔고 −{1 + game.Leverage.Value}</color>만큼 잃는다.",
-                          "아직 네 차례다. 한 번 더 <color=#D9B45A>매수</color>해 봐.");
-
-        Step = 3;
-        int before = game.Player.Balance;
-        yield return Act(Task.Trade, PlayerAction.Buy, 1);
-        yield return Talk("떨어졌군. 들고 있던 네가 손해를 봤다. 커진 판만큼 아프지.");
-        yield return Look(myBalanceArea, $"내 잔고 {before} → {game.Player.Balance}");
-        // tutorial 118(사용자 "'맞으면'이라는 단어가 안 어울려"): 맞으면 → 잃으면(규칙 창 "다음 피해만큼 잃음"과 같은 말)
-        yield return Talk("잃으면 레버리지는 0으로 돌아가고, 차례는 나한테 넘어온다.");
-
-        Step = 4;
-        yield return Watch();                            // 광대: 매도 → 상승
-        yield return Talk("나는 매도했다. 그런데 올랐지. 매도한 캔들이 오르면 아무 일도 없다.",
-                          "이번엔 네가 <color=#D9B45A>매도</color>해 봐. 캔들을 나한테 넘기는 거다.");
-
-        Step = 5;
-        int clownBefore = game.Clown.Balance;
-        yield return Act(Task.Trade, PlayerAction.Sell, 1);
-        yield return Talk("넘긴 캔들이 떨어지면 받은 쪽이 맞는다.");
-        yield return Look(clownBalanceArea, $"광대 잔고 {clownBefore} → {game.Clown.Balance}");
-        yield return Talk("매도는 결과와 상관없이 차례를 넘긴다. 다시 내 차례.");
-
-        Step = 6;
-        yield return Watch();                            // 광대: 매수 → 하락
-        yield return Talk("이번엔 들고 있던 내가 맞았군.",
-                          "레버리지를 쌓아봐라. 오르는 동안은 계속 매수할 수 있다. <color=#D9B45A>매수</color> 두 번.");
-
-        Step = 7;
-        yield return Act(Task.Trade, PlayerAction.Buy, 2);
-        yield return Talk($"판이 꽤 커졌군. 지금 떨어지면 {1 + game.Leverage.Value}만큼 잔고가 감소된다.",   // text-consistency 128: 사용자 lines.md #50
-                          "레버리지는 최대 3까지만 쌓인다.",   // rules-card 106: 규칙 창에만 있던 한도
-                          "다음 캔들이 궁금하지? 네 폰을 열어 <color=#D9B45A>차트 분석</color>을 써라.");
-
-        Step = 8;
-        yield return Act(Task.Phone, PlayerAction.Buy, 0);
-        yield return Talk("다음은 하락. 너만 봤다.",
-                          "떨어질 걸 알았으면…… 나한테 넘겨라.");
-
-        Step = 9;
-        clownBefore = game.Clown.Balance;
-        yield return Act(Task.Trade, PlayerAction.Sell, 1);
-        yield return Talk("키운 판을 그대로 받았군.");
-        yield return Look(clownBalanceArea, $"광대 잔고 {clownBefore} → {game.Clown.Balance}");
-        yield return Talk("내 잔고가 바닥났다. 상대 잔고를 0으로 만들면 이긴다. 진짜 판은 3라운드다.");
-
-        Step = 10;
-        yield return Talk("아이템은 라운드 시작과 덱을 다시 채울 때 2개씩 받는다. 최대 4개.",   // rules-card 106
-                          "2·3라운드는 4~8개로 시작하고, 8개까지 들 수 있다.",   // qa 152: more-items 127 값
-                          "아이템은 더 있다. <color=#D9B45A>찌라시</color>는 다음 캔들을 모두에게 보여 주고 버린다.",
-                          "<color=#D9B45A>거래 정지</color>는 상대 차례를 한 번 건너뛰게 한다.",
-                          "<color=#D9B45A>복권</color>은 운에 맡기는 보상. <color=#D9B45A>배당금</color>은 잔고를 되찾고, <color=#D9B45A>위험 채권</color>은 반반 도박이다.",   // risk-bond 121
-                          "<color=#D9B45A>작전</color>은 다음 캔들을 뒤집는다. 하락은 상승으로, 상승은 하락으로.",   // flip-item 101
-                          "<color=#D9B45A>적대적 인수</color>는 상대 아이템 하나를 빼앗아 바로 쓴다.",   // qa 152: takeover 126
-                          "자세한 건 폰에서 아이템을 고르면 나온다.");
-
-        Step = 11;
-        yield return Type("이제 진짜다.");
-        yield return Choose();
-        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 실전·타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
+        yield return BasicPart();
+        yield return Choose("계속", "시작", "타이틀");
+        bool start = Choice == 1;
         if (Choice == 0)
+        {
+            // 어두워진 사이에 2부 라운드로 바꿈(잔고가 0 → 4로 튀는 것이 보이지 않게)
+            yield return FadeBlack(0f, 1f, fadeOutSeconds);
+            introRoot.SetActive(false);
+            game.BeginTutorialItems();
+            yield return FadeBlack(1f, 0f, fadeOutSeconds);
+            yield return ItemPart();
+            yield return Choose("시작", "타이틀");
+            start = Choice == 0;
+        }
+
+        yield return FadeBlack(0f, 1f, fadeOutSeconds);   // polish-fx 129: 실전·타이틀로 넘어가기 전 타이틀처럼 0.5초 어두워짐
+        if (start)
         {
             IntroStory.PlayNext = true;                  // 실전은 시작 스토리부터(Q9)
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
         else game.GoToTitle();
+    }
+
+    // 1부 기본(tutorial 156): 덱 U D U D D U U D, 잔고 5/5 → 3/0
+    IEnumerator BasicPart()
+    {
+        Step = 0;
+        yield return Talk("연습이다. 오늘은 잃을 게 없어.",
+                          "이번 덱을 보여 주지. 잘 봐 둬.");
+        yield return ShowDeck();
+
+        Step = 1;
+        yield return Talk($"{game.Deck.Remaining}장. 하락 {game.Deck.RemainingDown}장, 상승 {game.Deck.RemainingUp}장. 개수는 덱을 채울 때만 보여 준다.",
+                          "순서는 아무도 몰라. 남은 건 직접 세.");
+        yield return Look(nextArea, "다음: 아직 모르는 캔들");
+
+        Step = 2;
+        yield return Talk("먼저 <color=#D9B45A>매수</color>. 다음 캔들을 네가 들고 간다.");
+        yield return Trade(PlayerAction.Buy);
+
+        Step = 3;
+        yield return Look(lastArea, "직전: 방금 나온 캔들");   // 첫 매수 뒤에야 직전 캔들이 생김
+        yield return Look(leverageArea, $"레버리지 {game.Leverage.Value} · 잔고 −{1 + game.Leverage.Value}");
+        yield return Talk("오르면 레버리지가 쌓이고, 네 차례가 계속된다.",
+                          "떨어지면 저기 적힌 만큼 잃는다. 한 번 더 <color=#D9B45A>매수</color>.");
+        int before = game.Player.Balance;
+        yield return Trade(PlayerAction.Buy);
+
+        Step = 4;
+        yield return Look(myBalanceArea, $"내 잔고 {before} → {game.Player.Balance}");
+        yield return Talk("레버리지만큼 더 잃었지. 이제 0으로 돌아가고, 내 차례다.");
+        yield return Watch();                            // 광대: 매도 → 상승
+
+        Step = 5;
+        yield return Talk("나는 매도했는데 올랐다. 그러면 아무 일도 없다.",
+                          "이번엔 네가 <color=#D9B45A>매도</color>해. 캔들을 나한테 넘기는 거다.");
+        before = game.Clown.Balance;
+        yield return Trade(PlayerAction.Sell);
+
+        Step = 6;
+        yield return Look(clownBalanceArea, $"광대 잔고 {before} → {game.Clown.Balance}");
+        yield return Talk("떨어지면 받은 쪽이 잃는다. 매도하면 차례는 늘 넘어간다.");
+        yield return Watch();                            // 광대: 매수 → 하락
+
+        Step = 7;
+        yield return Talk("이번엔 들고 있던 내가 잃었군.",
+                          "오르는 동안은 계속 <color=#D9B45A>매수</color>할 수 있다. 두 번 해 봐.");
+        yield return Trade(PlayerAction.Buy, 2);
+
+        Step = 8;
+        yield return Talk($"레버리지 {game.Leverage.Value}. 최대 {LeverageCounter.Max}까지 쌓인다.",
+                          "상승 4장은 다 나왔다. 남은 한 장은 뭘까? 나한테 넘겨.");
+        before = game.Clown.Balance;
+        yield return Trade(PlayerAction.Sell);
+
+        Step = 9;
+        yield return Look(clownBalanceArea, $"광대 잔고 {before} → {game.Clown.Balance}");
+        yield return Talk("내 잔고가 0이다. 상대를 0으로 만들면 이긴다.");
+        yield return Type("기본은 끝이다. 아이템도 배울래?");
+    }
+
+    // 2부 아이템(tutorial 157): 덱 U U D U U D, 잔고 4/4 → 4/0, 내 아이템 차트 분석·작전·찌라시, 광대 거래 정지
+    IEnumerator ItemPart()
+    {
+        Step = 10;
+        yield return Talk("덱은 다 쓰면 새로 채우고, 아이템도 더 받는다.",
+                          "레버리지는 이제 바뀔 때만 보인다. 직접 기억해.");
+        yield return ShowDeck();
+
+        Step = 11;
+        yield return Talk("폰을 열어 <color=#D9B45A>차트 분석</color>을 써 봐. 다음 캔들은 너만 본다.");
+        yield return Use(ItemType.ChartAnalysis);
+
+        Step = 12;
+        yield return Talk("상승이군. 그대로 넘기면 아무 일도 없지.",
+                          "<color=#D9B45A>작전</color>을 써. 캔들이 뒤집힌다.");
+        yield return Use(ItemType.Flip);
+
+        Step = 13;
+        yield return Talk("이제 하락이다. 나한테 <color=#D9B45A>매도</color>해.");
+        yield return Trade(PlayerAction.Sell);
+
+        Step = 14;
+        yield return Talk("이번엔 내 차례. 나도 아이템이 있다.");
+        yield return Look(clownPhone, "광대 폰: 네 차례에 눌러 볼 수 있다");
+        yield return Watch();                            // 광대: 거래 정지 → 매도 → 상승, 내 차례 건너뜀
+
+        Step = 15;
+        yield return Talk("거래 정지다. 네 차례는 한 번 건너뛴다.");
+        yield return Watch();                            // 광대: 매수 → 하락
+
+        Step = 16;
+        yield return Talk("내가 잃었군. 다시 네 차례다. <color=#D9B45A>매수</color>해.");
+        yield return Trade(PlayerAction.Buy);
+
+        Step = 17;
+        yield return Talk("<color=#D9B45A>찌라시</color>를 써 봐. 다음 캔들을 모두에게 보여 주고 버린다.");
+        yield return Use(ItemType.Rumor);
+
+        Step = 18;
+        yield return Talk("상승이 버려졌다. 남은 한 장은 하락이다. <color=#D9B45A>매도</color>해.");
+        int before = game.Clown.Balance;
+        yield return Trade(PlayerAction.Sell);
+
+        Step = 19;
+        yield return Look(clownBalanceArea, $"광대 잔고 {before} → {game.Clown.Balance}");
+        yield return Talk("나머지 아이템은 폰에서 고르면 설명이 나온다.");
+        yield return Type("이제 진짜다. 3라운드를 이겨라.");
+    }
+
+    // 말을 멈추면 미뤄 둔 덱 공개 연출이 시작됨 → 끝날 때까지
+    IEnumerator ShowDeck()
+    {
+        Release();
+        yield return null;
+        while (game.IsPresenting) yield return null;
     }
 
     // ───────────── 대화창 ─────────────
@@ -365,32 +422,45 @@ public class TutorialGuide : MonoBehaviour
     }
 
     // ───────────── 할 일 ─────────────
-    // 그 행동만 열어 주고, 공개가 reveals번 끝날 때까지(폰은 차트 분석을 쓸 때까지) 기다린다.
+    // 매수 또는 매도만 열어 주고, 공개가 reveals번 끝날 때까지 기다린다.
     // 공개가 끝날 때마다 GameManager가 "말할 차례"로 바꿔 두므로(광대가 먼저 움직이지 않게), 더 해야 하면 다시 풀어 준다.
-    IEnumerator Act(Task kind, PlayerAction action, int reveals)
+    IEnumerator Trade(PlayerAction action, int reveals = 1)
+    {
+        taskAction = action;
+        BeginTask(Task.Trade);
+        game.SetTutorialGate(true, null, action);
+        for (int i = 0; i < reveals; i++)
+        {
+            int before = game.RevealCount;
+            while (game.RevealCount == before) yield return null;
+            if (i < reveals - 1) game.SetGuideTalking(false);   // 더 해야 함 → 다시 움직이게
+        }
+        EndTask();
+    }
+
+    // tutorial 157: 폰에서 그 아이템만 쓸 수 있게 열어 주고, 실제로 쓸 때까지(ItemUses가 늘 때까지) 기다린다.
+    IEnumerator Use(ItemType item)
+    {
+        taskItem = item;
+        BeginTask(Task.Phone);
+        game.SetTutorialGate(false, item, null);
+        int before = game.ItemUses;
+        while (game.ItemUses == before) yield return null;
+        EndTask();
+        yield return new WaitForSeconds(resultSeconds);   // 결과 판·모니터 연출을 대화창이 가리지 않게
+    }
+
+    void BeginTask(Task kind)
     {
         task = kind;
-        taskAction = action;
-        game.SetTutorialGate(kind == Task.Trade, kind == Task.Phone, kind == Task.Trade ? action : (PlayerAction?)null);
         Release();
         ShowTask(true);
+    }
 
-        if (kind == Task.Phone)
-        {
-            while (game.PlayerKnownNext == null) yield return null;
-        }
-        else
-        {
-            for (int i = 0; i < reveals; i++)
-            {
-                int before = game.RevealCount;
-                while (game.RevealCount == before) yield return null;
-                if (i < reveals - 1) game.SetGuideTalking(false);   // 더 해야 함 → 다시 움직이게
-            }
-        }
-
+    void EndTask()
+    {
         task = Task.None;
-        game.SetTutorialGate(false, false, null);
+        game.SetTutorialGate(false, null, null);
         ShowTask(false);
     }
 
@@ -460,7 +530,8 @@ public class TutorialGuide : MonoBehaviour
         else
         {
             if (!game.IsPhoneOpen) { target = phoneButton; text = "내 폰을 눌러 열기"; }
-            else if (!game.IsConfirming) { target = firstSlot; text = "차트 분석 칸 고르기 (1)"; }
+            else if (game.IsViewingClownPhone) text = "광대 폰 닫기 (Esc)";   // tutorial 157: 광대 폰을 먼저 연 경우
+            else if (!game.IsConfirming) { target = firstSlot; text = $"{game.ItemName(taskItem)} 칸 고르기 (1)"; }
             else { target = useButton; text = "사용 (Space)"; }
         }
         if (!myMove && !game.IsPhoneOpen) target = null;   // 공개 중·광대 차례엔 가리키지 않음
@@ -541,14 +612,20 @@ public class TutorialGuide : MonoBehaviour
     bool spaceTap;   // 이번 프레임 Space 짧게 → 끝 선택 결정에 씀(코루틴이 같은 프레임에 읽음)
     void LateUpdate() { spaceTap = false; }
 
-    // ───────────── 끝 선택 (Q9) ─────────────
-    IEnumerator Choose()
+    // ───────────── 선택 (Q9) ─────────────
+    string[] choiceLabels;
+    TMP_Text[] shownChoices;   // 이번에 쓰는 자리, 왼쪽부터
+
+    // 대화창 오른쪽 아래 선택지 2개 또는 3개. 고르면 Choice = 왼쪽부터 번호
+    IEnumerator Choose(params string[] labels)
     {
         IsChoosing = true;
         Choice = 0;
+        choiceLabels = labels;
+        bool three = labels.Length > choiceTexts.Length;
+        shownChoices = three ? new[] { moreChoice, choiceTexts[0], choiceTexts[1] } : choiceTexts;
+        moreChoice.gameObject.SetActive(three);
         nextMark.SetActive(false);
-        choiceTexts[0].text = "시작";
-        choiceTexts[1].text = "타이틀";
         choicesRoot.SetActive(true);
         RefreshChoices();
         yield return null;
@@ -560,22 +637,24 @@ public class TutorialGuide : MonoBehaviour
             if (mouse != null)
             {
                 Vector2 pos = mouse.position.ReadValue();
-                for (int i = 0; i < choiceTexts.Length; i++)
+                for (int i = 0; i < shownChoices.Length; i++)
                 {
-                    if (!RectTransformUtility.RectangleContainsScreenPoint(choiceTexts[i].rectTransform, pos, uiCamera)) continue;
+                    if (!RectTransformUtility.RectangleContainsScreenPoint(shownChoices[i].rectTransform, pos, uiCamera)) continue;
                     if (i != Choice && mouse.delta.ReadValue().sqrMagnitude > 0f) Pick(i);
                     if (mouse.leftButton.wasPressedThisFrame) { Pick(i); confirmed = true; }
                 }
             }
             if (kb != null)
             {
-                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Pick(0);
-                else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Pick(1);
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame) Pick(Choice - 1);
+                else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame) Pick(Choice + 1);
                 else if (spaceTap || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) confirmed = true;
             }
             yield return null;
         }
         IsChoosing = false;
+        choicesRoot.SetActive(false);       // 2부 대사에 남지 않게
+        moreChoice.gameObject.SetActive(false);
         audioManager.PlayClick();
     }
 
@@ -590,7 +669,7 @@ public class TutorialGuide : MonoBehaviour
 
     void Pick(int index)
     {
-        index = Mathf.Clamp(index, 0, choiceTexts.Length - 1);
+        index = Mathf.Clamp(index, 0, choiceLabels.Length - 1);
         if (index != Choice) audioManager.PlayClick(typeVolume);
         Choice = index;
         RefreshChoices();
@@ -600,15 +679,14 @@ public class TutorialGuide : MonoBehaviour
 
     void RefreshChoices()
     {
-        string[] labels = { "시작", "타이틀" };
         if (arrowWidth < 0f)
             arrowWidth = choiceTexts[0].GetPreferredValues("▶ 가").x - choiceTexts[0].GetPreferredValues("가").x;
-        for (int i = 0; i < choiceTexts.Length && i < labels.Length; i++)
+        for (int i = 0; i < shownChoices.Length; i++)
         {
             bool on = i == Choice;
-            choiceTexts[i].text = (on ? "▶ " : "") + labels[i];
-            choiceTexts[i].margin = new Vector4(on ? -arrowWidth : 0f, 0f, 0f, 0f);
-            choiceTexts[i].color = on ? selectedColor : normalColor;
+            shownChoices[i].text = (on ? "▶ " : "") + choiceLabels[i];
+            shownChoices[i].margin = new Vector4(on ? -arrowWidth : 0f, 0f, 0f, 0f);
+            shownChoices[i].color = on ? selectedColor : normalColor;
         }
     }
 }

@@ -42,3 +42,18 @@
 - https://www.ludo.guide/guide/buckshot-roulette/main-walkthrough/the-first-shot/the-first-round
 - https://www.ludo.guide/guide/inscryption/walkthrough/first-encounter-tutorial
 - https://dmullinsgames.itch.io/sacrifices-must-be-made/comments
+
+---
+
+# 2차: 튜토리얼 개편 — Grilling (2026-12-11)
+
+> 사용자 "튜토리얼 개편좀 하자. 변경점이 많아". AI가 튜토리얼 코드를 지금 게임과 대조해 추천안을 냈고, **사용자 "전부 채택"**(이유는 따로 말하지 않음).
+
+| Q | 질문 | 채택한 안 |
+|---|---|---|
+| Q1 | 구성 | 둘로 나눔: **1부 기본**, **2부 아이템**. 1부 끝에 `계속 / 시작 / 타이틀` |
+| Q2 | 직접 써 볼 아이템 | **차트 분석 → 작전 → 매도**, **찌라시**. 나머지 5종은 폰 설명에 맡기고 몰아 읽는 대사는 없앰 |
+| Q3 | 광대 아이템 | 2부에서 **거래 정지 한 번**. 이때 광대 폰도 소개 |
+| Q4 | 레버리지 표시 | 1부는 늘 보임, 2부는 실전처럼 바뀔 때만 |
+| Q5 | 모니터·재장전 | 모니터의 "직전"·"다음"을 하나씩 강조. 2부는 새 덱을 채우는 장면으로 시작 |
+| Q6 | 대사·길이 | 한 번에 최대 2줄. 1부 약 2분, 2부 약 1분 30초. "맞는다" → "잃는다" |
