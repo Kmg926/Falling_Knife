@@ -1,6 +1,7 @@
 """room-dress 113·114 — 배경(지하 불법 증권 거래실)·테이블 꾸미기 (AI 작성).
 
     python tools/make_art_room.py draft    # → .scratch/art/drafts/room/{A,B}/room.png + table.png + room-leds-a/b.png + 미리보기
+    python tools/make_art_room.py props    # 테이블 소품 더 얹은 시안 A(내 자리)·B(광대 쪽까지, 게임 table.png와 같음) → table-props-A/B.png
 
 레퍼런스(사용자 2026-11-27): 벅샷 룰렛 타이틀(무대 조명·양옆 장비·테이블 선), 지하 통제실(녹슨 철판·배관·낡은 컴퓨터), 벽 화면 3개.
 원작 디자인(해골 얼굴·같은 조명 모양)은 그리지 않음 — 분위기·구성만 참고.
@@ -286,7 +287,7 @@ def paint_quad(cv, pts, t=2):
     sparse(cv, m, "gray1", 0.85)
 
 
-def table(pal):
+def table(pal, level=2):
     cv = table_base(pal)
     yy, xx = yx(cv.h, cv.w)
     on_table = cv.mask.copy()
@@ -344,7 +345,142 @@ def table(pal):
     for ky in range(cy0 + 10, cy0 + 20, 4):
         for kx in range(cx0 + 4, cx0 + 32, 6):
             cv.fill(R(kx, ky, kx + 4, ky + 2), "bg0")
+    more_props(cv, level)
     return cv
+
+
+# ---------------- 더 얹는 소품 (room-dress 159) ----------------
+def more_props(cv, level):
+    """level 1 = 내 자리(신문·구긴 종이·볼펜·담뱃갑·라이터·컵 자국·메모지), 2 = 1 + 선 너머 광대 물건(술병·잔·지폐 묶음)·계산기 종이 테이프 = 게임에 쓰는 것.
+    좌표는 640 화면 기준. 어둡고 낮은 대비, 금색 안 씀(Grilling Q8). 광대 코 자리(x 180~208, y 204~230)와 폰 자리는 비움."""
+    if level < 1:
+        return          # 0 = 처음 소품만: 타이틀용 title-table.png(소품이 조작 안내 글과 겹쳐서)
+    oy = 200
+    yy, xx = yx(cv.h, cv.w)
+    sy = yy + oy
+
+    def poly(*pts):
+        return HD.polygon([(x, y - oy) for x, y in pts], cv.w, cv.h)
+
+    def oval(cx, cy, rx, ry):
+        return (xx - cx) ** 2 / rx ** 2 + (sy - cy) ** 2 / ry ** 2 <= 1
+
+    def R(x0, y0, x1, y1):
+        return rect(cv, x0, y0 - oy, x1, y1 - oy)
+
+    def ln(x0, y0, x1, y1, col, t=1):
+        thick_line(cv, (x0, y0 - oy), (x1, y1 - oy), col, t)
+
+    # 접은 신문(시세 면): 사다리꼴 + 제목 띠 + 떨어지는 그래프 + 기사 줄
+    sparse(cv, poly((22, 284), (94, 284), (90, 312), (8, 312)), "bg00", 0.6)
+    paper = poly((26, 280), (92, 280), (84, 308), (10, 308))
+    cv.fill(paper, "cream0")
+    cv.fill(paper & (sy >= 306), "gray1")
+    cv.fill(poly((28, 283), (62, 283), (61, 287), (25, 287)), "gray0")
+    for k, y in enumerate(range(290, 305, 3)):
+        x = 23 - k * 2
+        cv.fill(R(x, y, x + 24, y + 1) & paper, "gray1")
+    cv.fill(poly((56, 290), (85, 290), (80, 304), (51, 304)), "gray1")
+    for a, b in (((55, 293), (61, 292)), ((61, 292), (65, 296)), ((65, 296), (70, 295)), ((70, 295), (77, 302))):
+        ln(*a, *b, "red1", 2)
+    ln(50, 280, 46, 307, "gray1")                                        # 접힌 선
+    # 구긴 종이 2개
+    for cx, cy, q in ((104, 290, 7), (12, 326, 6)):
+        sparse(cv, oval(cx + 2, cy + q - 1, q + 2, 3), "bg00", 0.6)
+        ball = oval(cx, cy, q, q - 1) & ~R(cx - q, cy - q, cx - q + 3, cy - q + 4)
+        cv.fill(ball, "cream0")
+        cv.fill(ball & (xx - cx + (sy - cy) > 3), "gray1")
+        ln(cx - 4, cy - 2, cx, cy + 1, "gray1")
+        ln(cx, cy + 1, cx + 2, cy - 4, "gray1")
+        ln(cx - 2, cy + 4, cx, cy + 1, "gray0")
+    # 컵 자국(마른 커피 고리): 잔 왼쪽 앞
+    ring = oval(116, 350, 12, 5) & ~oval(116, 350, 10, 3.6)
+    sparse(cv, ring, "wood0", 0.8)
+    # 볼펜: 영수증 위에 비스듬히
+    ln(52, 337, 82, 325, "navy0", 3)
+    ln(53, 336, 80, 325, "navy2")
+    ln(48, 339, 52, 338, "gray0", 2)
+    ln(74, 325, 81, 322, "gray1")
+    # 담뱃갑(열린 뚜껑, 담배 3개비)과 라이터: 재떨이 뒤
+    sparse(cv, poly((158, 314), (194, 314), (192, 321), (156, 321)), "bg00", 0.6)
+    for k in range(3):
+        cv.fill(R(162 + k * 5, 289 - k % 2 * 3, 165 + k * 5, 300), "cream0")
+        cv.fill(R(162 + k * 5, 289 - k % 2 * 3, 165 + k * 5, 290 - k % 2 * 3), "cream")
+    cv.fill(R(159, 296, 181, 318), "cream0")
+    cv.fill(R(159, 296, 181, 305), "red1")
+    cv.fill(R(159, 296, 161, 318), "gray1")
+    cv.fill(R(181, 298, 185, 318), "gray0")
+    cv.fill(R(164, 309, 176, 310), "gray0")
+    cv.fill(R(166, 312, 174, 313), "gray0")
+    cv.fill(R(192, 304, 200, 319), "navy")
+    cv.fill(R(192, 304, 194, 319), "navy2")
+    cv.fill(R(192, 299, 200, 304), "gray1")
+    cv.fill(R(197, 299, 200, 304), "gray0")
+    sparse(cv, R(191, 319, 204, 322), "bg00", 0.6)
+    # 메모지 + 몽당연필: 내 폰 오른쪽
+    sparse(cv, poly((592, 322), (628, 320), (636, 346), (600, 349)), "bg00", 0.6)
+    memo = poly((590, 318), (624, 316), (631, 342), (596, 345))
+    cv.fill(memo, "cream0")
+    cv.fill(memo & poly((590, 318), (624, 316), (625, 320), (591, 322)), "gray1")
+    for a, b in (((597, 328), (603, 325)), ((603, 325), (608, 331)), ((608, 331), (613, 328)), ((613, 328), (621, 338))):
+        ln(*a, *b, "red1", 2)
+    ln(600, 339, 610, 338, "gray0")
+    ln(604, 355, 624, 350, "wood3", 3)
+    ln(624, 350, 628, 349, "cream0", 2)
+    ln(601, 356, 604, 355, "red1", 3)
+    if level < 2:
+        return
+    # 여기부터 가운데 선 너머 = 광대 물건(사용자 "내 테이블 넘어간건 광대쪽에 줘"): 광대 모니터 왼쪽에 모음, 멀어서 조금 작게
+    # 술병: 초록 유리 + 상표 + 남은 술
+    bx = 148
+    sparse(cv, oval(bx + 10, 246, 14, 4), "bg00", 0.6)
+    cv.fill(R(bx, 216, bx + 16, 243) | oval(bx + 8, 243, 8, 2.6) | oval(bx + 8, 216, 8, 5), "green0")
+    cv.fill(R(bx + 5, 201, bx + 11, 213), "green0")
+    cv.fill(R(bx + 12, 215, bx + 16, 243) | R(bx + 9, 204, bx + 11, 212), "mat1")
+    cv.fill(R(bx + 5, 201, bx + 11, 204), "red1")
+    cv.fill(R(bx + 1, 236, bx + 15, 243) | oval(bx + 8, 243, 7, 2), "wood3")
+    cv.fill(R(bx + 12, 236, bx + 15, 243), "wood2")
+    cv.fill(R(bx, 222, bx + 16, 235), "cream0")
+    cv.fill(R(bx + 13, 222, bx + 16, 235), "gray1")
+    cv.fill(R(bx + 3, 225, bx + 11, 227), "red1")
+    cv.fill(R(bx + 3, 230, bx + 11, 231), "gray1")
+    cv.fill(R(bx + 2, 215, bx + 3, 221) | R(bx + 6, 205, bx + 7, 212), "green")
+    # 술잔
+    gx = 171
+    sparse(cv, oval(gx + 8, 250, 10, 3), "bg00", 0.6)
+    glass = R(gx, 235, gx + 14, 248) | oval(gx + 7, 247, 7, 2.4)
+    sparse(cv, glass, "gray0", 0.45)
+    cv.fill(glass & (sy >= 242), "wood3")
+    cv.fill(oval(gx + 7, 242, 6.5, 1.6), "orange")
+    rim = oval(gx + 7, 235, 7, 2.4) & ~oval(gx + 7, 235, 5.6, 1.3)
+    cv.fill(R(gx, 235, gx + 1, 247) | R(gx + 13, 235, gx + 14, 247) | rim, "gray1")
+    cv.fill(R(gx + 3, 238, gx + 4, 245), "cream0")
+    # 지폐 묶음 2개(띠로 묶음)
+    for x, y in ((99, 237), (104, 230)):
+        sparse(cv, poly((x - 2, y + 15), (x + 37, y + 15), (x + 35, y + 19), (x - 4, y + 19)), "bg00", 0.6)
+        top = poly((x + 4, y), (x + 36, y), (x + 33, y + 10), (x, y + 10))
+        cv.fill(top, "green0")
+        cv.fill(R(x, y + 10, x + 33, y + 15), "gray1")
+        cv.fill(R(x, y + 12, x + 33, y + 13) | R(x, y + 14, x + 33, y + 15), "gray0")
+        cv.fill(top & ~poly((x + 7, y + 2), (x + 32, y + 2), (x + 30, y + 8), (x + 4, y + 8)), "mat1")
+        cv.fill(poly((x + 16, y), (x + 23, y), (x + 20, y + 10), (x + 13, y + 10)) | R(x + 13, y + 10, x + 20, y + 15), "cream0")
+    # 계산기에서 나온 종이 테이프(앞으로 늘어짐)
+    tape = poly((582, 235), (596, 235), (600, 262), (584, 262))
+    sparse(cv, poly((586, 238), (600, 238), (605, 265), (588, 265)), "bg00", 0.6)
+    cv.fill(tape, "cream0")
+    for k, y in enumerate(range(239, 260, 4)):
+        cv.fill(R(586 + k // 2, y, 594 + k // 2 - k % 2 * 3, y + 1), "gray1")
+    cv.fill(tape & (sy >= 260), "cream")
+
+
+def props_draft():
+    pal = load_pal()
+    files = []
+    for name, level in (("A", 1), ("B", 2)):
+        cv = table(pal, level)
+        write_png(OUT / f"table-props-{name}.png", cv.rgba())
+        files.append(OUT / f"table-props-{name}.png")
+    return check32(files, pal)
 
 
 def main():
@@ -377,4 +513,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(0 if main() else 1)
+    sys.exit(0 if (props_draft() if sys.argv[1:] == ["props"] else main()) else 1)

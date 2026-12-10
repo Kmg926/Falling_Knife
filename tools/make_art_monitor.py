@@ -6,6 +6,7 @@
     python tools/make_art_monitor.py flash   # Ticket 47: 굳는 순간 캔들 테두리(위·아래 기준점 2장)·기준선 번쩍임
     python tools/make_art_monitor.py empty   # Ticket 153: 공개 중 깜빡이는 빈 캔들(초록·빨강)
     python tools/make_art_monitor.py slot    # Ticket 154: "다음" 창 없는 모니터, 모르는·비쳐 보이는 캔들, 버림 X, 넓은 기준선
+    python tools/make_art_monitor.py stand   # Ticket 160: 목과 받침이 보이는 모니터(216x140)와 선택 테두리 → game160/
 
 - 640 격자(지금 좌표 x2), 팔레트 32색. 무작위 없음. 출력: .scratch/art/drafts/hd/monitor/
 - 모니터 그림 = 테두리 + 화면(주사선·가장자리 어둡게) + 위 줄 구분선 + 차트 칸(옅은 격자·가격 눈금·가운데 기준선 점선)
@@ -263,6 +264,58 @@ def make_slot(pal):
     return check32(files, pal)
 
 
+def make_stand(pal):
+    """160(사용자 "받침과 목이 안 보여서 태블릿 같아"): 앞판은 154 그대로, 낮은 받침 대신 목 + 테이블에 놓인 받침판.
+    그림 216x140 = 화면 y 110~180. 선택 테두리도 낮아진 앞판에 맞춤. 뒤에서 앞 순서: 그림자 → 받침판 윗면 → 앞면 → 목 → 앞판."""
+    import make_art_device as D
+    from make_art_hd import BAYER4, polygon
+    # 앞판 위쪽을 6칸 낮춤(제목과 캔들 사이 빈 곳만 줄임) → 뒤의 광대 모니터 받침도 보임
+    cut = 6
+    D.M_TOP += cut
+    D.SCR = (D.SCR[0], D.SCR[1] + cut, D.SCR[2], D.SCR[3])
+    D.TICKER += cut
+    src = D.crt(pal, "A", next_box=False)
+    outline = D.crt_outline(pal)
+    bh = (D.M_BEZEL_B - D.M_TOP) * 2                                     # 앞판 높이(도트)
+    w, h = src.w, 152 - cut * 2
+    cv = Canvas(pal, w, h)
+    yy, xx = np.mgrid[0:h, 0:w]
+    cx = w // 2
+
+    def trap(y0, half0, y1, half1):
+        return polygon([(cx - half0, y0), (cx + half0, y0), (cx + half1, y1), (cx - half1, y1)], w, h)
+
+    def sparse(region, name, level):
+        cv.fill(region & (level > BAYER4[yy % 4, xx % 4]), name)
+
+    sparse(trap(bh + 6, 54, h, 66), "bg00", 0.6)                         # 테이블 그림자
+    top = trap(bh + 5, 42, bh + 16, 54)                                  # 받침판 윗면(멀수록 좁음)
+    cv.fill(top, "gray1")
+    sparse(top, "gray0", np.clip((bh + 14 - yy) / 12, 0, 0.9))           # 모니터 그늘: 뒤쪽이 어두움
+    cv.fill(top & (yy == bh + 15), "cream0")                             # 앞 모서리 빛
+    front = (yy >= bh + 16) & (yy < bh + 21) & (np.abs(xx - cx + .5) < 54)
+    cv.fill(front, "gray0")
+    cv.fill(front & (yy == bh + 20), "bg00")
+    neck = (yy >= bh - 4) & (yy < bh + 11) & (np.abs(xx - cx + .5) < 17)
+    cv.fill(neck, "gray1")
+    cv.fill(neck & (xx < cx - 14), "cream0")
+    cv.fill(neck & (xx >= cx + 10), "gray0")
+    sparse(neck, "bg00", np.clip((bh + 6 - yy) / 8, 0, 0.8))             # 앞판 바로 아래 그늘
+    cv.fill((yy == bh + 11) & (np.abs(xx - cx + .5) < 19), "bg00")       # 목이 받침판에 꽂힌 자리
+    bez = np.zeros((h, w), bool)
+    bez[:bh] = src.mask[:bh] & D.P.round_rect(w, src.h, 0, 0, w, bh, 6)[:bh]
+    idx = np.zeros((h, w), np.int32)
+    idx[:bh] = src.idx[:bh]
+    cv.idx[bez] = idx[bez]
+    cv.mask |= bez
+    dst = OUT / "game160"
+    dst.mkdir(parents=True, exist_ok=True)
+    write_png(dst / "terminal.png", cv.rgba())
+    write_png(dst / "monitor-outline.png", outline.rgba())
+    print("테두리", outline.w, outline.h)
+    return check32([dst / "terminal.png", dst / "monitor-outline.png"], pal)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "draft":
@@ -273,6 +326,8 @@ if __name__ == "__main__":
         sys.exit(0 if make_flash(load_pal()) else 1)
     if cmd == "slot":
         sys.exit(0 if make_slot(load_pal()) else 1)
+    if cmd == "stand":
+        sys.exit(0 if make_stand(load_pal()) else 1)
     if cmd == "empty":
         sys.exit(0 if make_empty(load_pal()) else 1)
     print(__doc__)

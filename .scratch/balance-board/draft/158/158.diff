@@ -1,0 +1,129 @@
+diff --git a/Assets/_Project/Scripts/BalanceView.cs b/Assets/_Project/Scripts/BalanceView.cs
+index 8ff5746..7785163 100644
+--- a/Assets/_Project/Scripts/BalanceView.cs
++++ b/Assets/_Project/Scripts/BalanceView.cs
+@@ -2,25 +2,29 @@ using TMPro;
+ using UnityEngine;
+ using UnityEngine.UI;
+ 
+-// 잔고 전광판의 한 줄(balance-board 112, 2026-11-27). 위 줄 = 광대, 아래 줄 = 나 — Scene에 둘 두고 isPlayer로 구분. 읽기만 한다.
+-// 줄마다: 7세그먼트 숫자 2자리(그림 바꿔 끼움, 몸통 그림에 꺼진 "88"이 비침) + 칸 막대(잔고 1 = 1칸, 칸 수 = 라운드 시작 잔고)
++// 벽 실적 보드 한 장(balance-board 158, 2026-12-11). 왼쪽 벽 = 나, 오른쪽 벽 = 광대 — Scene에 둘 두고 isPlayer로 구분. 읽기만 한다.
++// 보드마다: 큰 숫자(그림 바꿔 끼움) + 세로 막대(잔고 1 = 1칸, 칸 수 = 라운드 시작 잔고, 아래부터 쌓임, 잃은 칸은 점선 자국)
+ //         + "▼n"/"▲n" 변화 글자 + "정지"(거래 정지 당함).
+ // - 잔고가 줄면: 잃은 칸이 빨강으로 깜빡이다 꺼지고, "▼n"이 잠깐. 늘면(회복): 새 칸이 밝게 깜빡이다 켜지고 "▲n".
+ // - 내 잔고 3 이하: 숫자가 빨강으로 천천히 깜빡임(긴장 색 — 전처럼 플레이어 쪽만, 12주차 Ticket 22).
+-// (전: 매트 위 동전 탑 + "7/10" 글자, 줄면 동전이 떨어짐)
++// (전: 112 테이블 위 LED 전광판 한 대에 두 줄. 그 전: 매트 위 동전 탑 + "7/10" 글자, 줄면 동전이 떨어짐)
+ public class BalanceView : MonoBehaviour
+ {
+     [SerializeField] bool isPlayer;
+ 
+-    [Header("전광판 한 줄")]
++    [Header("보드 한 장")]
+     [SerializeField] Image tensDigit;          // 십의 자리(10 이상일 때만)
+     [SerializeField] Image onesDigit;          // 일의 자리
+-    [SerializeField] Image[] cells;            // 칸 10개(왼쪽부터)
++    [SerializeField] Image[] cells;            // 칸 10개(아래부터)
+     [SerializeField] TMP_Text deltaText;       // "▼2" / "▲1"
+     [SerializeField] TMP_Text haltText;        // "정지" — 117: 이름 자리에서 이름과 번갈아(숫자와 겹치지 않게)
+     [SerializeField] TMP_Text nameText;        // "광대" / "나"
+     [SerializeField] float haltPeriod = 1.2f;  // 117: "정지" 0.7초 → 이름 0.5초 반복
+ 
++    [Header("158: 자리(HUD 단위)")]
++    [SerializeField] float barHeight = 24f;    // 막대 전체 높이. 칸 높이 = 이것 ÷ 시작 잔고(반 칸 = 그림 1도트 단위로 내림)
++    [SerializeField] float tensShift = 2.5f;   // 두 자리(10)일 때 일의 자리를 오른쪽으로 — "10"이 보드 가운데에 오게
++
+     [Header("그림")]
+     [SerializeField] Sprite[] digits;          // 0~9 평소 색
+     [SerializeField] Sprite[] dangerDigits;    // 0~9 빨강
+@@ -35,8 +39,8 @@ public class BalanceView : MonoBehaviour
+     [SerializeField] float flashStep = 0.1f;        // 켜짐·꺼짐 한 번
+     [SerializeField] float deltaSeconds = 1.2f;     // "▼n" 보이는 시간
+     [SerializeField] float dangerPeriod = 1.2f;     // 위험 깜빡임 한 주기(빨강 0.75 · 평소 0.25)
+-    [SerializeField] Color downColor = new Color32(0xE4, 0x6A, 0x58, 255);   // red4
+-    [SerializeField] Color upColor = new Color32(0x6C, 0xC2, 0x7F, 255);     // green2
++    [SerializeField] Color downColor = new Color32(0xA3, 0x28, 0x2B, 255);   // red2(밝은 보드 위라 어둡게)
++    [SerializeField] Color upColor = new Color32(0x28, 0x5E, 0x3A, 255);     // green0
+ 
+     Participant who;
+     Participant lastWho;       // 라운드가 바뀌면 다른 사람(새 Participant) → 깜빡임 없이 새 값
+@@ -44,6 +48,28 @@ public class BalanceView : MonoBehaviour
+     int flashLo, flashHi;      // 깜빡이는 칸 [lo, hi)
+     bool flashDown;            // true = 잃은 칸(빨강), false = 회복 칸
+     float flashUntil = -1f, deltaUntil = -1f;
++    int laidOut = -1;          // 158: 지금 칸 높이를 맞춘 시작 잔고
++    Vector2 onesHome;          // 158: 한 자리일 때 일의 자리 자리
++    Vector2 barBottom;         // 158: 막대 왼쪽 아래(Scene의 첫 칸 아래)
++
++    // 158: 시작 잔고가 라운드(튜토리얼 5·4)마다 달라서, 같은 막대 높이를 그 수로 나눠 칸을 아래부터 쌓음
++    void LayOutCells(int cap)
++    {
++        if (cap == laidOut || cap <= 0) return;
++        if (laidOut < 0)   // 처음 한 번: Scene에 놓은 자리를 기억(다른 스크립트의 Awake가 Refresh를 먼저 불러도 되게 Awake 대신 여기서)
++        {
++            onesHome = onesDigit.rectTransform.anchoredPosition;
++            barBottom = cells[0].rectTransform.anchoredPosition;   // 칸 기준점 = 왼쪽 아래
++        }
++        laidOut = cap;
++        float step = Mathf.Floor(barHeight * 2f / cap) / 2f;
++        for (int i = 0; i < cells.Length; i++)
++        {
++            RectTransform r = cells[i].rectTransform;
++            r.anchoredPosition = barBottom + new Vector2(0f, step * i);
++            r.sizeDelta = new Vector2(r.sizeDelta.x, step);
++        }
++    }
+ 
+     public void Refresh(GameManager game)
+     {
+@@ -80,6 +106,7 @@ public class BalanceView : MonoBehaviour
+         int b = Mathf.Max(0, who.Balance);
+         int cap = Mathf.Min(who.StartingBalance, cells.Length);
+         float now = Time.time;
++        LayOutCells(cap);
+ 
+         // 숫자: 위험이면 빨강으로 천천히 깜빡임
+         bool danger = isPlayer && b <= dangerBalance;
+@@ -88,6 +115,7 @@ public class BalanceView : MonoBehaviour
+         tensDigit.enabled = b >= 10;
+         if (b >= 10) tensDigit.sprite = set[(b / 10) % 10];
+         onesDigit.sprite = set[b % 10];
++        onesDigit.rectTransform.anchoredPosition = onesHome + new Vector2(b >= 10 ? tensShift : 0f, 0f);
+ 
+         // 칸: 시작 잔고만큼 보이고, 남은 만큼 켜짐. 방금 바뀐 칸은 깜빡임
+         bool flashing = now < flashUntil;
+@@ -104,7 +132,7 @@ public class BalanceView : MonoBehaviour
+ 
+         if (deltaText != null) deltaText.enabled = now < deltaUntil;
+         // 117(사용자 "정지일 때 HP 인터페이스가 겹쳐보여"): 전엔 "정지"가 숫자 오른쪽 좁은 자리에 들어가 숫자를 덮었음 →
+-        // 이름 자리에서 이름과 번갈아 보임(줄 순서 = 위 광대·아래 나라 누구 줄인지는 그대로 알 수 있음)
++        // 이름 자리에서 이름과 번갈아 보임(왼쪽 = 나, 오른쪽 = 광대라 누구 보드인지는 그대로 알 수 있음)
+         bool showHalt = who.IsHalted && (now % haltPeriod) < haltPeriod * 0.6f;
+         if (haltText != null) haltText.enabled = showHalt;
+         if (nameText != null) nameText.enabled = !showHalt;
+diff --git a/Assets/_Project/Scripts/ClownSpeechView.cs b/Assets/_Project/Scripts/ClownSpeechView.cs
+index 1fc15dd..d29131e 100644
+--- a/Assets/_Project/Scripts/ClownSpeechView.cs
++++ b/Assets/_Project/Scripts/ClownSpeechView.cs
+@@ -86,15 +86,17 @@ public class ClownSpeechView : MonoBehaviour
+         // 틀 폭 = 글자 폭 + 양옆 여백. 태그(<color>)는 폭에 안 들어감(TMP가 빼고 잼)
+         float width = text.GetPreferredValues(line).x + padding * 2f;
+         // polish-fx 132(사용자 "광대의 적대적 인수 대사가 화면 밖으로 나옴"): 틀은 오른쪽 끝 기준으로 왼쪽으로 커지므로
+-        // 틀 폭이 "오른쪽 끝 위치 − 화면 여백"을 넘으면 그 폭으로 묶고 글을 줄바꿈 → 틀이 아래로 늘어남(꼬리는 틀 오른쪽 가운데라 같이 내려감)
++        // 틀 폭이 "오른쪽 끝 위치 − 화면 여백"을 넘으면 그 폭으로 묶고 글을 줄바꿈 → 틀이 위로 늘어남(158: 말풍선이 벽 보드 위에 있어 기준점을 아래로 둠. 꼬리도 아래 기준이라 그대로)
+         if (baseHeight <= 0f) baseHeight = box.sizeDelta.y;
+         float maxWidth = box.anchoredPosition.x - screenMargin;
+         if (width > maxWidth)
+         {
+             text.textWrappingMode = TextWrappingModes.Normal;
+             float oneLine = text.GetPreferredValues("가").y;
+-            float h = text.GetPreferredValues(line, maxWidth - padding * 2f, 0f).y;
+-            box.sizeDelta = new Vector2(Mathf.Floor(maxWidth), Mathf.Ceil(baseHeight + h - oneLine));
++            Vector2 wrapped = text.GetPreferredValues(line, maxWidth - padding * 2f, 0f);
++            // balance-board 158: 틀 폭을 줄바꿈한 글의 실제 폭에 맞춤(왼쪽 위 톱니 단추를 덮지 않게). +1 = 딱 맞아서 다시 줄바꿈되는 것 막기
++            float fit = Mathf.Min(Mathf.Floor(maxWidth), Mathf.Ceil(wrapped.x + padding * 2f) + 1f);
++            box.sizeDelta = new Vector2(fit, Mathf.Ceil(baseHeight + wrapped.y - oneLine));
+         }
+         else
+         {
