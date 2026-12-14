@@ -115,8 +115,8 @@ public class TitleMenu : MonoBehaviour
     [SerializeField] Image[] itemIcons;             // 줄마다 아이콘(7개)
     [SerializeField] Sprite[] itemIconSprites;      // ItemType 순서 7개
     [SerializeField, TextArea(2, 3)] string rulesItemsIntro =
-        "라운드 시작·덱 재장전 때 2개씩 받는다(최대 4개).\n" +
-        "2·3라운드 시작엔 4~8개(최대 8개, 폰을 스크롤).\n" +   // more-items 127 Q10
+        "1라운드는 없음. 2라운드 시작 4개, 3라운드 시작 8개.\n" +   // item-grant 176
+        "덱 재장전 때마다 4개씩(최대 8개, 폰을 스크롤).\n" +
         "내 폰을 열어 고르고 Space로 쓴다.";
 
     public int Selected { get; private set; }

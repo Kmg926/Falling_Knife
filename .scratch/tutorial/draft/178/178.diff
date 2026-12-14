@@ -1,0 +1,13 @@
+--- .scratch/tutorial/draft/178/TutorialGuide.before.cs	2026-12-13 21:16:20.622166100 +0900
++++ .scratch/tutorial/draft/178/TutorialGuide.cs	2026-12-13 21:16:58.068823900 +0900
+@@ -291,7 +291,9 @@
+     IEnumerator ItemPart()
+     {
+         Step = 10;
+-        yield return Talk("덱은 다 쓰면 새로 채우고, 아이템도 더 받는다.",
++        // tutorial 178(사용자 "아이템 지급 등 변경된 것들을 튜토리얼에 반영"): item-grant 176 — 진짜 판 1라운드는 아이템 없음
++        yield return Talk("진짜 판에선 1라운드에 아이템이 없다. 2라운드부터 받는다.",
++                          "덱을 다 쓰면 새로 채우고, 그때마다 아이템을 또 받는다.",
+                           "레버리지는 이제 바뀔 때만 보인다. 직접 기억해라.");
+         yield return ShowDeck();
+ 

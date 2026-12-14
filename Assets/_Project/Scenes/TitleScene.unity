@@ -1099,7 +1099,7 @@ SpriteRenderer:
   m_SortingOrder: -1
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: e5e584d3e2b13cb46979986bf08e9459, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.16}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.12}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1622,7 +1622,7 @@ SpriteRenderer:
   m_SortingOrder: 11
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 9cf7bdc47ca9baa438e5fd2158251056, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.16}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.32}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -2171,7 +2171,7 @@ MonoBehaviour:
     rid: 8718494301374382182
   m_FalloffIntensity: 0.5
   m_Color: {r: 0.75, g: 0.8, b: 1, a: 1}
-  m_Intensity: 0.35
+  m_Intensity: 0.1
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
   m_ApplyToSortingLayers: 00000000i
@@ -2310,6 +2310,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 804502973}
+  - component: {fileID: 804502974}
   m_Layer: 0
   m_Name: TitleArt
   m_TagString: Untagged
@@ -2340,6 +2341,29 @@ Transform:
   - {fileID: 442308848}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &804502974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804502972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c711ce7a9d9ae9418f53b4e2b073092, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomFlicker
+  leds: {fileID: 0}
+  ledsA: {fileID: 0}
+  ledsB: {fileID: 0}
+  ledSeconds: {x: 0.6, y: 1.6}
+  lampLights:
+  - {fileID: 173844759}
+  - {fileID: 442308849}
+  flickerGap: {x: 5, y: 11}
+  dimAlpha: 0.35
+  dimSeconds: 0.07
+  lampLight: {fileID: 955317185}
 --- !u!1 &814524517
 GameObject:
   m_ObjectHideFlags: 0
@@ -2422,7 +2446,7 @@ SpriteRenderer:
   m_SortingOrder: 10
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: ed8353a867acf674a8db1ed222952f64, type: 3}
-  m_Color: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_Color: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   m_FlipX: 1
   m_FlipY: 0
   m_DrawMode: 0
@@ -2837,7 +2861,7 @@ MonoBehaviour:
     rid: -2
   m_SelectionSources:
     rid: 8718494301374382183
-  m_FalloffIntensity: 0.5
+  m_FalloffIntensity: 0.15
   m_Color: {r: 0.85, g: 0.71, b: 0.35, a: 1}
   m_Intensity: 1.3
   m_LightVolumeIntensity: 1
@@ -2863,10 +2887,10 @@ MonoBehaviour:
   m_LocalBounds:
     m_Center: {x: 0, y: -0.00000011920929, z: 0}
     m_Extent: {x: 0.9985302, y: 0.99853027, z: 0}
-  m_PointLightInnerAngle: 40
-  m_PointLightOuterAngle: 100
+  m_PointLightInnerAngle: 0
+  m_PointLightOuterAngle: 170
   m_PointLightInnerRadius: 60
-  m_PointLightOuterRadius: 190
+  m_PointLightOuterRadius: 260
   m_ShapeLightParametricSides: 5
   m_ShapeLightParametricAngleOffset: 0
   m_ShapeLightParametricRadius: 1
@@ -4094,7 +4118,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 7561e371fa0c1104784ba326b5f1a876, type: 3}
   - {fileID: 21300000, guid: 6673acc3d86241c43b2d5d1c31532f58, type: 3}
   - {fileID: 21300000, guid: 07c384763055dba478b3970a023b822d, type: 3}
-  rulesItemsIntro: "\uB77C\uC6B4\uB4DC \uC2DC\uC791\xB7\uB371 \uC7AC\uC7A5\uC804 \uB54C 2\uAC1C\uC529 \uBC1B\uB294\uB2E4(\uCD5C\uB300 4\uAC1C).\n2\xB73\uB77C\uC6B4\uB4DC \uC2DC\uC791\uC5D4 4~8\uAC1C(\uCD5C\uB300 8\uAC1C, \uD3F0\uC744 \uC2A4\uD06C\uB864).\n\uB0B4 \uD3F0\uC744 \uC5F4\uC5B4 \uACE0\uB974\uACE0 Space\uB85C \uC4F4\uB2E4."
+  rulesItemsIntro: "1\uB77C\uC6B4\uB4DC\uB294 \uC5C6\uC74C. 2\uB77C\uC6B4\uB4DC \uC2DC\uC791 4\uAC1C, 3\uB77C\uC6B4\uB4DC \uC2DC\uC791 8\uAC1C.\n\uB371 \uC7AC\uC7A5\uC804 \uB54C\uB9C8\uB2E4 4\uAC1C\uC529(\uCD5C\uB300 8\uAC1C, \uD3F0\uC744 \uC2A4\uD06C\uB864).\n\uB0B4 \uD3F0\uC744 \uC5F4\uC5B4 \uACE0\uB974\uACE0 Space\uB85C \uC4F4\uB2E4."
 --- !u!114 &1373693579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4871,7 +4895,7 @@ SpriteRenderer:
   m_SortingOrder: -10
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 9080e11024d95234da3093cb7617c2ce, type: 3}
-  m_Color: {r: 0.45, g: 0.45, b: 0.45, a: 1}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

@@ -14363,6 +14363,7 @@ MonoBehaviour:
   flickerGap: {x: 4, y: 9}
   dimAlpha: 0.7
   dimSeconds: 0.06
+  lampLight: {fileID: 0}
 --- !u!212 &1122840858
 SpriteRenderer:
   serializedVersion: 3
@@ -26660,10 +26661,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 863f371f79ff6694bb4ef73dcd3fe245, type: 2}
   - {fileID: 11400000, guid: f9fa394f7e3f32a49b2f8570736c946b, type: 2}
   - {fileID: 11400000, guid: 345e17312768f2b4488a3bdfbfbabebd, type: 2}
-  itemsPerGrant: 2
+  roundStartGrant: 000000000400000008000000i
+  reloadGrant: 000000000400000004000000i
   bigItemRoundFrom: 2
-  bigGrantMin: 4
-  bigGrantMax: 8
   bigRoundCapacity: 8
   clownLotteryThreshold: 3
   useFixedItems: 0

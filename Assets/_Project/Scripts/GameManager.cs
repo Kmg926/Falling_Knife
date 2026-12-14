@@ -36,11 +36,11 @@ public class GameManager : MonoBehaviour
 
     [Header("아이템")]
     [SerializeField] ItemData[] itemDatas;
-    [SerializeField] int itemsPerGrant = 2;
-    [Header("more-items 127: 2·3라운드 아이템(사용자 \"4-8개 랜덤, 폰 칸 늘리고 스크롤\")")]
+    [Header("item-grant 176: 라운드별 지급 개수(한 사람에게, 사용자 \"1라운드는 아이템 아예 주지 말고\")")]
+    [SerializeField] int[] roundStartGrant = { 0, 4, 8 };   // 1·2·3라운드 시작 때
+    [SerializeField] int[] reloadGrant = { 0, 4, 4 };       // 1·2·3라운드 덱 재장전(캔들 소진) 때
+    [Header("more-items 127: 2·3라운드 폰 칸(사용자 \"폰 칸 늘리고 스크롤\")")]
     [SerializeField] int bigItemRoundFrom = 2;   // 이 라운드부터
-    [SerializeField] int bigGrantMin = 4;        // 라운드 시작 지급 최소
-    [SerializeField] int bigGrantMax = 8;        // 라운드 시작 지급 최대(포함)
     [SerializeField] int bigRoundCapacity = 8;   // 폰 칸 수
     bool IsBigItemRound => !IsTutorial && RoundNumber >= bigItemRoundFrom;
     public int LastGrantSize { get; private set; }   // 마지막 지급 때 한 사람에게 준 개수(기록용)
@@ -1129,7 +1129,7 @@ public class GameManager : MonoBehaviour
         return deck.Draw();
     }
 
-    // 두 사람에게 itemsPerGrant개씩 준다. 4개를 넘는 것은 버려진다.
+    // 두 사람에게 같은 개수씩 준다(176: 라운드·시작/재장전마다 표의 값). 폰 칸을 넘는 것은 버려진다.
     void GiveItems()
     {
         // item-phone 65: 실제로 받은 개수를 세서 "받았다" 신호(가득 차면 덜 받음)
@@ -1144,13 +1144,20 @@ public class GameManager : MonoBehaviour
             RecordGrant(Clown, clowns);
             return;
         }
-        // more-items 127 Q1·Q2: 2·3라운드 시작 때만 4~8개(한 번 뽑아 둘 다 같은 개수), 재장전은 itemsPerGrant(2)
-        int n = IsBigItemRound && LastFillWasRoundStart ? Random.Range(bigGrantMin, bigGrantMax + 1) : itemsPerGrant;
-        LastGrantSize = n;
+        // item-grant 176: 라운드 시작이면 roundStartGrant, 재장전이면 reloadGrant의 (라운드 - 1)번째 값. 0이면 안 줌(1라운드)
+        LastGrantSize = GrantFor(LastFillWasRoundStart ? roundStartGrant : reloadGrant);
+        int n = LastGrantSize;
         for (int i = 0; i < n; i++) if (Give(Player, NextItem(Player))) mine++;
         for (int i = 0; i < n; i++) if (Give(Clown, NextItem(Clown))) clowns++;
         RecordGrant(Player, mine);
         RecordGrant(Clown, clowns);
+    }
+
+    // 176: 표에서 이번 라운드 값(라운드가 표보다 많으면 마지막 값, 표가 비면 0)
+    int GrantFor(int[] table)
+    {
+        if (table == null || table.Length == 0) return 0;
+        return Mathf.Max(0, table[Mathf.Clamp(RoundNumber - 1, 0, table.Length - 1)]);
     }
 
     // item-limit 116: 슬롯에 넣고, 실제로 받았으면 "이번 라운드에 받음" 표시(거래 정지·회복템 제한용)
@@ -1516,7 +1523,7 @@ public class GameManager : MonoBehaviour
         deck.Fill();
         GiveItems();
         audioManager.PlayShuffle();
-        LastResult += $"\n덱 재장전 (하락 {deck.RemainingDown} / 상승 {deck.RemainingUp}), 아이템 +{itemsPerGrant}";
+        LastResult += $"\n덱 재장전 (하락 {deck.RemainingDown} / 상승 {deck.RemainingUp}), 아이템 +{LastGrantSize}";
     }
 
     // 상대에게 차례를 넘기고 선택은 매수로 되돌린다.

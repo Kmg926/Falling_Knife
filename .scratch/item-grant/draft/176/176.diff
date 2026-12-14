@@ -1,0 +1,76 @@
+diff --git a/Assets/_Project/Scripts/GameManager.cs b/Assets/_Project/Scripts/GameManager.cs
+index 1e43e62..2aac5bd 100644
+--- a/Assets/_Project/Scripts/GameManager.cs
++++ b/Assets/_Project/Scripts/GameManager.cs
+@@ -37,9 +37,9 @@ public class GameManager : MonoBehaviour
+     [Header("아이템")]
+     [SerializeField] ItemData[] itemDatas;
+-    [SerializeField] int itemsPerGrant = 2;
+-    [Header("more-items 127: 2·3라운드 아이템(사용자 \"4-8개 랜덤, 폰 칸 늘리고 스크롤\")")]
++    [Header("item-grant 176: 라운드별 지급 개수(한 사람에게, 사용자 \"1라운드는 아이템 아예 주지 말고\")")]
++    [SerializeField] int[] roundStartGrant = { 0, 4, 8 };   // 1·2·3라운드 시작 때
++    [SerializeField] int[] reloadGrant = { 0, 4, 4 };       // 1·2·3라운드 덱 재장전(캔들 소진) 때
++    [Header("more-items 127: 2·3라운드 폰 칸(사용자 \"폰 칸 늘리고 스크롤\")")]
+     [SerializeField] int bigItemRoundFrom = 2;   // 이 라운드부터
+-    [SerializeField] int bigGrantMin = 4;        // 라운드 시작 지급 최소
+-    [SerializeField] int bigGrantMax = 8;        // 라운드 시작 지급 최대(포함)
+     [SerializeField] int bigRoundCapacity = 8;   // 폰 칸 수
+     bool IsBigItemRound => !IsTutorial && RoundNumber >= bigItemRoundFrom;
+@@ -1130,5 +1130,5 @@ public class GameManager : MonoBehaviour
+     }
+ 
+-    // 두 사람에게 itemsPerGrant개씩 준다. 4개를 넘는 것은 버려진다.
++    // 두 사람에게 같은 개수씩 준다(176: 라운드·시작/재장전마다 표의 값). 폰 칸을 넘는 것은 버려진다.
+     void GiveItems()
+     {
+@@ -1145,7 +1145,7 @@ public class GameManager : MonoBehaviour
+             return;
+         }
+-        // more-items 127 Q1·Q2: 2·3라운드 시작 때만 4~8개(한 번 뽑아 둘 다 같은 개수), 재장전은 itemsPerGrant(2)
+-        int n = IsBigItemRound && LastFillWasRoundStart ? Random.Range(bigGrantMin, bigGrantMax + 1) : itemsPerGrant;
+-        LastGrantSize = n;
++        // item-grant 176: 라운드 시작이면 roundStartGrant, 재장전이면 reloadGrant의 (라운드 - 1)번째 값. 0이면 안 줌(1라운드)
++        LastGrantSize = GrantFor(LastFillWasRoundStart ? roundStartGrant : reloadGrant);
++        int n = LastGrantSize;
+         for (int i = 0; i < n; i++) if (Give(Player, NextItem(Player))) mine++;
+         for (int i = 0; i < n; i++) if (Give(Clown, NextItem(Clown))) clowns++;
+@@ -1154,4 +1154,11 @@ public class GameManager : MonoBehaviour
+     }
+ 
++    // 176: 표에서 이번 라운드 값(라운드가 표보다 많으면 마지막 값, 표가 비면 0)
++    int GrantFor(int[] table)
++    {
++        if (table == null || table.Length == 0) return 0;
++        return Mathf.Max(0, table[Mathf.Clamp(RoundNumber - 1, 0, table.Length - 1)]);
++    }
++
+     // item-limit 116: 슬롯에 넣고, 실제로 받았으면 "이번 라운드에 받음" 표시(거래 정지·회복템 제한용)
+     static bool Give(Participant who, ItemType item)
+@@ -1517,5 +1524,5 @@ public class GameManager : MonoBehaviour
+         GiveItems();
+         audioManager.PlayShuffle();
+-        LastResult += $"\n덱 재장전 (하락 {deck.RemainingDown} / 상승 {deck.RemainingUp}), 아이템 +{itemsPerGrant}";
++        LastResult += $"\n덱 재장전 (하락 {deck.RemainingDown} / 상승 {deck.RemainingUp}), 아이템 +{LastGrantSize}";
+     }
+ 
+diff --git a/Assets/_Project/Scripts/TitleMenu.cs b/Assets/_Project/Scripts/TitleMenu.cs
+index 622a94b..7ce54b7 100644
+--- a/Assets/_Project/Scripts/TitleMenu.cs
++++ b/Assets/_Project/Scripts/TitleMenu.cs
+@@ -94,4 +94,7 @@ public class TitleMenu : MonoBehaviour
+         "코드 도움   Claude(Anthropic)\n" +
+         "배경음악   xjj9 — prod. by cryalxt\n" +
++        "        Gi-i Dark Ambient Techno — SouljahdeShiva\n" +
++        "        gloomy musicTechnoAmbient — SouljahdeShiva\n" +
++        "        (두 곡 CC-BY 3.0, opengameart.org)\n" +
+         "비영리 학교 과제";
+     public int CreditPage { get; private set; } = 1;   // TMP 쪽 번호(1부터)
+@@ -116,6 +119,6 @@ public class TitleMenu : MonoBehaviour
+     [SerializeField] Sprite[] itemIconSprites;      // ItemType 순서 7개
+     [SerializeField, TextArea(2, 3)] string rulesItemsIntro =
+-        "라운드 시작·덱 재장전 때 2개씩 받는다(최대 4개).\n" +
+-        "2·3라운드 시작엔 4~8개(최대 8개, 폰을 스크롤).\n" +   // more-items 127 Q10
++        "1라운드는 없음. 2라운드 시작 4개, 3라운드 시작 8개.\n" +   // item-grant 176
++        "덱 재장전 때마다 4개씩(최대 8개, 폰을 스크롤).\n" +
+         "내 폰을 열어 고르고 Space로 쓴다.";
+ 
