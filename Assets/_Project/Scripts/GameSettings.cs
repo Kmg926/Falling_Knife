@@ -2,7 +2,7 @@ using UnityEngine;
 
 // title-menu 54: 플레이어 설정(소리·화면 흔들림·전체화면). 컴퓨터에 저장(PlayerPrefs)해서 게임을 다시 켜도 남는다.
 // static이라 씬마다 오브젝트를 둘 필요 없이 타이틀(바꾸기)·GameScene(시작할 때 읽기)이 같은 값을 본다.
-// 소리는 0~10 단계(10% 단위). 기본값 = 설정이 생기기 전 값(전체 100%, 음악 60%, 흔들림 켬).
+// 소리는 0~10 단계(10% 단위). 기본값 = 처음 켰을 때 전체·효과음·음악 모두 100%, 흔들림 켬.
 public static class GameSettings
 {
     const string MasterKey = "fk.master";
@@ -17,7 +17,7 @@ public static class GameSettings
     // 타이틀에서 바꾸든 게임 중에 바꾸든 같은 길(바꾸는 쪽은 듣는 쪽을 몰라도 됨)
     public static event System.Action Changed;
     const int DefaultMaster = 10;
-    const int DefaultMusic = 6;
+    const int DefaultMusic = 10;              // sound-feel 181: 처음엔 모든 소리 100%(기본 음악 크기는 MusicPlayer.musicBase를 낮춰 맞춤)
     const int DefaultSfx = 10;                // 96: 처음엔 전과 같은 크기(효과음 = 전체 소리 그대로)
 
     public static int Master

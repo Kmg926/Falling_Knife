@@ -76,9 +76,14 @@ public class AudioManager : MonoBehaviour
     {
         if (clownVoiceClip == null || voiceSource == null) { PlayVoice(scale, pitch); return; }
         if (masterVolume <= 0f) return;
-        voiceSource.pitch = pitch;
-        voiceSource.PlayOneShot(clownVoiceClip, masterVolume * scale);
+        voiceSource.pitch = pitch * ClownVoicePitchScale;
+        voiceSource.PlayOneShot(clownVoiceClip, masterVolume * scale * ClownVoiceGain);
     }
+
+    // sound-feel 181: 배경음악(70%로 낮춤)에 광대 목소리가 묻혀서 2배로
+    const float ClownVoiceGain = 2.4f;   // 2배 → 거기서 1.2배 더
+    // sound-feel 181: 목소리를 더 낮게(시험값 0.8 — 낮출수록 느려짐). 곳곳의 voicePitch에 공통으로 곱함
+    const float ClownVoicePitchScale = 0.8f;
 
     // item-phone 65: 두 폰이 같은 순간에 울려도 진동음은 한 번만(0.1초 안의 두 번째 요청은 무시)
     float lastBuzzTime = -1f;

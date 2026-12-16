@@ -9188,7 +9188,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MusicPlayer
   introClip: {fileID: 8300000, guid: 3c1d88c108740da4bbf75abb96b52eec, type: 3}
   loopClip: {fileID: 8300000, guid: 496b44111c6ae3c4195decfe3c29a17f, type: 3}
-  musicBase: 0.35
+  musicBase: 0.147
   defeatReverb: 9
   defeatLowpass: 1200
   defeatFadeSeconds: 1
@@ -15451,7 +15451,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -319.99994, y: 96}
+  m_AnchoredPosition: {x: -319.99988, y: 96}
   m_SizeDelta: {x: 320, y: 16}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1221278563
