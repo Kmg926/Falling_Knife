@@ -1,6 +1,6 @@
 """Falling Knife 에필로그 그림 시안 (AI 작성, result-fx 142, Grilling Q29·Q30 채택 2026-12-08).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_epilogue.py draft   # 시안 4종 × A·B·C + 비교 그림 → .scratch/result-fx/art/
 
 만드는 것(clown-new 134 광대의 생김새·팔레트를 그대로 씀, 무작위 없음, 32색):

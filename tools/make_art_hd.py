@@ -1,6 +1,6 @@
 """Falling Knife 2배 세밀(640x360 도트) 그림 (AI 작성, art-hd).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_hd.py draft <캡처폴더>   # Ticket 34: 테이블·동전 탑 시안 A·B·C + 색표 + 팔레트 검사
 
 - 팔레트: tools/palette.txt (32색 = 처음 16색 + 새 16색)

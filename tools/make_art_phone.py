@@ -1,6 +1,6 @@
 """Falling Knife 아이템 폴더폰 그림 (AI 작성, item-phone Ticket 62).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_phone.py draft   # 시안 → .scratch/art/drafts/hd/phone/ + 팔레트 검사
     python tools/make_art_phone.py table   # item-phone 66: 테이블 원근으로 눕힌 접힌 폰(phone-table-mine 89×39·phone-table-clown 69×46 + 테두리) — 지금 게임에서 씀
     python tools/make_art_phone.py far     # (거절된 시안) 모양이 다른 입체 폰

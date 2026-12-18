@@ -1,6 +1,6 @@
 """Falling Knife 벽 스포트라이트 불빛 (AI 작성, room-dress Ticket 165).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_spot.py     # 출력 Assets/_Project/Sprites/Play/spot-mine.png·spot-clown.png (160×160)
 
 - 방 그림의 꺼진 무대 조명(make_art_room.py spotlight) 위에 겹치는 "켜진 모습": 렌즈 + 보드로 떨어지는 빛.

@@ -1,6 +1,6 @@
 """device-art 107·108 — 폰·모니터 그림 다듬기 시안 A/B (AI 작성).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_device.py draft      # 시안 A·B 그림 + 게임 화면 합성 미리보기 → .scratch/art/drafts/device/
     python tools/make_art_device.py game A     # (고른 뒤) 게임에 넣을 이름으로 → .scratch/art/drafts/device/game/
 

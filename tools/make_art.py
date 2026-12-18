@@ -1,6 +1,6 @@
 """Falling Knife 도트 그림 만들기 (AI 작성, ADR 0003 / formal-ui Ticket 24).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art.py clown     # 광대 시안 A·B·C + 미리보기 + 팔레트 검사
     python tools/make_art.py play      # Ticket 25 플레이 화면 그림 + 합친 미리보기
     python tools/make_art.py hud       # Ticket 26 정식 UI 그림(틀·버튼·슬롯·동전·아이콘) + 미리보기

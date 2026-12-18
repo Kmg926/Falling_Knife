@@ -1,6 +1,6 @@
 """Falling Knife 2배 세밀 캔들·불꽃·레버리지 상자·아이템 아이콘·슬롯·버튼 (AI 작성, art-hd Ticket 37·38).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_hd_items.py draft   # 시안 한 장(미리보기 4배) + 팔레트 검사
     python tools/make_art_hd_items.py game    # 게임에 넣을 그림 파일(PPU 2용) + 팔레트 검사
     python tools/make_art_hd_items.py heal    # heal-items 89: 배당금·구제 금융 아이콘만(기존 아이콘은 안 건드림)

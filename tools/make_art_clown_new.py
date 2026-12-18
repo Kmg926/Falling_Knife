@@ -1,6 +1,6 @@
 """Falling Knife 새 광대 — 생김새를 처음부터 (AI 작성, clown-new 134, 사용자 2026-12-03 "아예 생김새를 처음부터").
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_clown_new.py draft   # 시안: 평소·생각 중·어둡게 3장 + 비교 그림(지금 / 새것)
 
 Grilling(사용자 채택, 2026-12-03):

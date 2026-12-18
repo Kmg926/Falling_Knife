@@ -1,6 +1,6 @@
 """Falling Knife 빛나는 것 둘레의 은은한 빛 (AI 작성, room-dress Ticket 164).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_wall.py screen   # 먼저: 전자 보드 숫자·칸 원본(번짐 없음)을 게임 폴더에
     python tools/make_art_glow.py          # 그 위에 번짐을 더해 덮어씀(두 번 연달아 돌리면 안 됨 → 크기를 보고 멈춤)
 

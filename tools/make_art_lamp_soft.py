@@ -1,6 +1,6 @@
 """Falling Knife 천장 전등 빛, 점무늬 없는 시안 (AI 작성).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_lamp_soft.py draft   # 출력 .scratch/art/drafts/lamp/{A,B}/lamp-beam·lamp-pool·lamp-beam-title.png
     python tools/make_art_lamp_soft.py smooth  # 168: A안과 같은 크기·밝기를 곡선으로 계산 → lamp/smooth/ (게임에 쓰는 것)
 

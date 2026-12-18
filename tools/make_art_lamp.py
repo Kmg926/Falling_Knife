@@ -1,6 +1,6 @@
 """Falling Knife 매달린 전등·빛줄기 (AI 작성, lighting Ticket 49).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_lamp.py draft   # 전등·빛줄기 시안 + 팔레트 검사 → .scratch/art/drafts/hd/lamp/
 
 - 전등 lamp.png 80×24 새 도트: 위 8줄 = 줄(화면 위 끝에서 내려옴), 아래 = 납작한 원뿔 갓(어두운 금속 navy0,

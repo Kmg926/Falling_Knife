@@ -1,6 +1,6 @@
 """Falling Knife 뒤 화면을 어둡게 덮는 막 (AI 작성, polish-fx Ticket 162).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_veil.py     # 출력 .scratch/art/drafts/veil/*.png → 게임 파일에 같은 이름으로 복사
 
 - 사용자 "화면 블러처리 할 때 도트로 된 거 눈 아파" → 한 칸 걸러 찍던 점무늬(make_art.dim_dither)를 고른 반투명 막으로.

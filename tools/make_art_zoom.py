@@ -1,6 +1,6 @@
 """Falling Knife 확대 모니터 그림 (AI 작성, stock-screen Ticket 155).
 
-사용법 (C:\\Falling_Knife 에서):
+사용법 (C:\\AT_Project\\Falling_Knife 에서):
     python tools/make_art_zoom.py draft   # 테이블 모니터와 같은 CRT 틀 + 화면 안 시안 A·B·C + 버튼·아이콘·큰 캔들
     python tools/make_art_zoom.py game    # 고른 시안 C(버튼 그림 없음): 틀·조준 틀·큰 캔들 3장·버튼 3장 → game/
 
