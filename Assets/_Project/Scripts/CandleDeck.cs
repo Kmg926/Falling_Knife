@@ -93,7 +93,9 @@ public class CandleDeck : MonoBehaviour
     void FillRandom()
     {
         int total = Random.Range(minCards, maxCards + 1);
-        int down = Random.Range(1, total);
+        // 하락·상승 각각 총 장수의 30% 이상(올림). 한쪽이 극단적으로 많은 덱을 막는다. 총 2장이면 1:1
+        int minSide = Mathf.Max(1, Mathf.CeilToInt(total * 0.3f));
+        int down = Random.Range(minSide, total - minSide + 1);
         int up = total - down;
 
         cards.Clear();

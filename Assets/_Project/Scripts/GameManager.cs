@@ -464,8 +464,11 @@ public class GameManager : MonoBehaviour
     {
         if (IsCutscene || IsPaused || IsRevealing) return;
 
-        // 연출 중 Space = 건너뛰기 (Q3). result-fx 137: 결과 화면 앞 연출도 같음
-        if (IsPresenting || IsEnding)
+        // 결과 화면 앞 연출(승리·패배)은 건너뛸 수 없다 — 끝까지 보여 줌
+        if (IsEnding) return;
+
+        // 연출 중 Space = 건너뛰기 (Q3)
+        if (IsPresenting)
         {
             SkipRequested = true;
             return;
@@ -696,12 +699,8 @@ public class GameManager : MonoBehaviour
     // Esc(아이템 확인 중이 아닐 때): 멈추기 ↔ 계속. 한 판이 끝난 결과 화면에서는 멈추지 않는다.
     public void TogglePause()
     {
-        // result-fx 137 Q11: 결과 화면 앞 연출 중 Esc = 일시정지 대신 건너뛰기
-        if (IsEnding)
-        {
-            SkipRequested = true;
-            return;
-        }
+        // 결과 화면 앞 연출 중 Esc = 아무 일 없음(건너뛰기 없음)
+        if (IsEnding) return;
         // game-settings 91: 설정 창이 열려 있으면 Esc = 설정 닫기(일시정지 메뉴로, 톱니로 열었으면 게임으로)
         if (IsSettingsOpen)
         {
