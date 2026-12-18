@@ -11,6 +11,7 @@
 | 2 | 배경음악 "xjj9" (원래 이름 `[free] dark techno x underground x experimental type beat - xjj9 - cryalxt.mp3`, 163초, 320kbps) | — | cryalxt | YouTube https://youtu.be/TecSBeSqu08 (설명란: "130bpm / eb min", 제작자 인스타그램 instagram.com/cryalxt). 링크 2026-12-11 기록 | 제작자 문구 원문: "free for non profit, must credit prod. by cryalxt / contact me on instagram for exclusive or leasing rights" → **비영리 무료, 크레딧 필수** | 2026-11-22 | `Assets/_Project/Audio/Music/xjj9-intro.wav`(0~62.928초)·`xjj9-loop.wav`(62.928~151.544초). **가공(AI, 사용자 지시):** 자르기 + 전체 크기 −3.4dB(원본 디코딩 시 1.0 넘는 샘플 11만 개 → 찌그러짐 방지), 151.544초 뒤 11.5초는 안 씀. 원본·WAV는 **Git에서 제외**(`.gitignore`, 공개 저장소 재배포 허락 없음, `.meta`만 올림) | 크레딧 "prod. by cryalxt" 표기(타이틀 크레딧), 비영리만 | 문구 확인 ✅ (이 게임 = 비영리 과제) |
 | 3 | **[2026-12-14 사용 안 함 — 파일 삭제, sound-feel 179]** 배경음악 "Gi-i Dark Ambient Techno" (`giii_8inst_1.mp3`, 137.2초, 192kbps, 3,296,884바이트 = 페이지 원본과 같음) | — | SouljahdeShiva | https://opengameart.org/content/gi-i-dark-ambient-techno (2010-11-10 올림) | CC-BY 3.0 | 2026-12-11 | `Assets/_Project/Audio/Music/giii.ogg` — 게임 중 xjj9와 번갈아(sound-feel 173). **가공(AI, 사용자 지시):** +6dB, OGG. CC-BY라 Git에 올림 | 크레딧(제작자·라이선스·출처) | 페이지 라이선스 확인 ✅ |
 | 4 | **[2026-12-14 사용 안 함 — 파일 삭제, sound-feel 179]** 타이틀 음악 "gloomy musicTechnoAmbient" (`gloom.mp3`, 116.6초, 2,803,471바이트 = 페이지 원본과 같음) | — | SouljahdeShiva | https://opengameart.org/content/gloomy-musictechnoambient (2010-11-10 올림) | CC-BY 3.0 | 2026-12-11 | `Assets/_Project/Audio/Music/gloom.ogg` — 타이틀에서 반복(sound-feel 173). **가공(AI, 사용자 지시):** 끝 무음 자르기(0~114.3초), +5dB, OGG. CC-BY라 Git에 올림 | 크레딧(제작자·라이선스·출처) | 페이지 라이선스 확인 ✅ |
+| 5 | 트레일러 오프닝 음악 "Dark Ambient Loop 13" (`Dark _Atmosphere13_Looped_24bit.wav`, 약 1분 54초, 33,164,204바이트) — **트레일러에만 사용, 게임에는 없음** | — | Lucas Calvo (MundoSound, mundosound.com) | https://opengameart.org/content/dark-ambient-loop-13 (2015-01-15 올림) | CC-BY 3.0 / OGA-BY 3.0 중 선택 → **CC-BY 3.0으로 사용** | 2026-12-19 | `Builds/FallingKnife_Trailer.mp4` 오프닝(Git 제외). **가공(AI, 사용자 지시):** 앞부분만 자르기·음량 조절·페이드 | 크레딧(제작자·제목·라이선스·출처·변경 표시) → 제출 zip의 `CREDITS.txt` | 페이지에서 제목·제작자·라이선스 확인 ✅ (2026-12-19) |
 | — | 배경음악 후보 "pixel 155 bpm" (prod. plucksunset) | — | plucksunset | 사용자가 받음 | 문구: "FREE FOR NON-PROFIT USE (ONLY SC and YT), MUST CREDIT ME" → SoundCloud·YouTube 업로드에만 무료로 읽힘 | 2026-11-22 | **쓰지 않음**(게임 빌드·저장소는 허락 범위 밖일 수 있음, 사용자 결정 2026-11-22). 제작자 허락을 받으면 다시 판단 | — | 쓰지 않음 |
 
 ## 2. AI 생성 에셋
@@ -113,15 +114,16 @@ Falling Knife
 비영리 학교 과제
 ```
 
-## 4. 트레일러 영상 (제출물 ②, 2026-12-18)
+## 4. 트레일러 영상 (제출물 ②, 2026-12-18, 2026-12-19 수정본)
 
 | 항목 | 내용 |
 |---|---|
-| 파일 | `Builds/FallingKnife_Trailer.mp4`(75.7초, Git 제외). 구성안 `.scratch/trailer/spec.md` |
+| 파일 | `Builds/FallingKnife_Trailer.mp4`(68.3초, Git 제외). 구성안 `.scratch/trailer/spec.md` |
 | 화면 | 이 게임의 실제 플레이를 Unity Recorder 5.1.8로 녹화한 클립(`Builds/trailer_clips/`, Git 제외). 새로 그리거나 합성한 그림 없음 |
-| 소리 | 배경음악 xjj9(prod. by cryalxt) 한 곡을 깔고 게임 클립의 주요 효과음만 얹음(효과음 = 2장의 코드 합성). 다른 곡·외부 소스 없음 |
+| 소리 | 오프닝은 "Dark Ambient Loop 13"(Lucas Calvo/MundoSound, CC-BY 3.0, 1장 5번), 이후는 xjj9(prod. by cryalxt, 1장 2번). 게임 클립의 주요 효과음만 얹음(효과음 = 2장의 코드 합성) |
 | 편집 | 별도 Claude Code 세션이 사용자 지시로 편집(컷은 xjj9 박자에 맞춤, 자막 레이어는 HyperFrames, 합치기는 ffmpeg — 과정은 `_작업기록`). 자막 문구는 구성안의 8줄(사용자 채택) |
-| 글꼴 | 자막은 Galmuri11(SIL OFL 1.1) 사용을 지시함. 영상 안에 음악 출처("음악: xjj9 — prod. by cryalxt") 표기 |
+| 글꼴 | 자막은 Galmuri11(SIL OFL 1.1) 사용을 지시함. 영상 끝에 음악 출처("xjj9 — prod. by cryalxt", "Dark Atmosphere 13 — Mundo Sound") 표기 |
+| 크레딧 | 영상 끝 표기에는 라이선스·링크·변경 표시가 없고 곡 제목도 파일 이름 기준이라, 정식 문구를 `CREDITS.txt`에 적어 제출 zip 맨 위(트레일러 옆)에 담음(2026-12-19) |
 | 개인 정보 | 영상·파일명에 이름·학번·학교 없음(지시, 5초 간격 화면으로 확인) |
 
 ## 제출 전 확인
