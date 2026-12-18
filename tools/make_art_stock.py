@@ -1,6 +1,6 @@
 """Falling Knife 방 배경(고정 선 없음) (AI 작성, stock-screen Ticket 41).
 
-사용법 (C:\\AT_Project\\Falling_Knife 에서):
+사용법 (프로젝트 루트에서):
     python tools/make_art_stock.py room   # 640x360 방 배경 → .scratch/art/drafts/hd/stock/room.png + 팔레트 검사
 
 - 예전 방 그림(320x180)에는 스케치의 빨간 차트 선이 그려져 있었다 → 움직이는 시세 선(ChartLinesView)과 겹쳐 보여서 뺀다.

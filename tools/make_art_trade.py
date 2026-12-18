@@ -1,6 +1,6 @@
 """Falling Knife 모니터 거래 그림 (AI 작성, monitor-trade Ticket 43).
 
-사용법 (C:\\AT_Project\\Falling_Knife 에서):
+사용법 (프로젝트 루트에서):
     python tools/make_art_trade.py draft   # 확대 화면·매수/매도 버튼 3종·모니터 금색 테두리·늘린 테이블·광대 모니터 뒷면 + 팔레트 검사
     python tools/make_art_trade.py game    # 게임 파일 이름으로(테이블·버튼·슬롯은 옛 이름에 덮어씀)
     python tools/make_art_trade.py items44 # Ticket 44: 상세 페이지 바탕·큰 아이콘 칸·분류 표(옛 closeup 그림 이름에 덮어씀)

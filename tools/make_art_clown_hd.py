@@ -1,6 +1,6 @@
 """Falling Knife 광대 2배 그림 (AI 작성, clown-idle Ticket 45).
 
-사용법 (C:\\AT_Project\\Falling_Knife 에서):
+사용법 (프로젝트 루트에서):
     python tools/make_art_clown_hd.py draft   # 지금 광대 4종(1배) → 2배 시안 + 비교 그림 + 팔레트 검사
   (사용자가 시안을 고른 뒤 시안 png 4장을 같은 이름으로 Assets에 복사해 씀 — 2026-11-18. 이후 다시 돌리면 이미 2배인 그림을 또 늘리므로 입력은 git의 1배 판)
 

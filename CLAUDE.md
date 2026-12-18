@@ -11,7 +11,7 @@
 
 ## 1. 이 프로젝트
 - **게임:** Falling Knife — 턴제 위험 선택 대전 (Buckshot Roulette 구조, 코인 차트 소재)
-- **Unity 프로젝트 루트:** `C:\AT_Project\Falling_Knife` (이 폴더)
+- **Unity 프로젝트 루트:** 이 폴더 (전체 경로는 `CLAUDE.local.md`)
 - **기획서(GDD, 기준 문서):** 중간고사 GDD v1.6 (PDF 제출본, 경로는 `CLAUDE.local.md`)
   - 화면 스케치: 같은 폴더 `week08_FallingKnife_화면스케치_v2.pdf`
 - **강의 실습 프로젝트(별개):** `C:\GameEngineI` — 주차별 실습용. 여기서 만든 코드(PlayerAnimation, PlayerProgress 등)는 참고만 한다.
@@ -100,7 +100,7 @@
 ## 6. 진행 현황 (마지막 갱신 2026-12-18)
 - **제출 직전 상태 (2026-12-18):** 코드·Scene 변경 없음(마지막 코드 변경 커밋 `1086b58`, 그 뒤는 문서만). 문서 정리 완료: `tutorial.md`(최종 규칙으로 다시 씀)·`docs/gdd-changes.md`(원문 대조 끝, #122)·`docs/asset-rights.md`(트레일러). 남은 것(나): 트레일러 듣고 확인, 빌드 직접 실행해 보기, e-Class 제출, 과제 3 메일, 구술 면담 대비
 - [x] 첫 세션 설정: 코드 작성 범위 확정, Unity 6.6(6000.6.2f1) 통일(GDD는 `docs/gdd-changes.md` #1), 9주차 1교시 설치(CLI beta.15·Pipeline·MCP `unity-editor-mcp`·스킬) 확인. 자세한 과정은 `_작업기록.md`
-  - 주의: 앱 터미널(PowerShell)에서는 `npx` 대신 `npx.cmd`. 명령은 `C:\AT_Project\Falling_Knife`에서 실행
+  - 주의: 앱 터미널(PowerShell)에서는 `npx` 대신 `npx.cmd`. 명령은 프로젝트 루트에서 실행
   - 주의: Unity를 다시 켜면 MCP 연결이 끊길 수 있다 → Unity가 완전히 열린 뒤 다시 확인
 - [x] **마일스톤 ① 완료: 캔들 덱 + 보유/매도 한 턴** (`.scratch/candle-deck-turn/`: spec·issues 01~05·draft 01~05, 모두 done)
   - 01 덱을 섞고 남은 개수를 본다 / 02 보유 → 1초 공개 → 판정 / 03 매도 / 04 덱 소진 시 재장전 / 05 승패·R 재시작

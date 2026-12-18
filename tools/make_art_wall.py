@@ -1,6 +1,6 @@
 """Falling Knife 벽 실적표 그림 (AI 작성, 잔고를 뒤쪽 벽에 표시하는 시안).
 
-사용법 (C:\\AT_Project\\Falling_Knife 에서):
+사용법 (프로젝트 루트에서):
     python tools/make_art_wall.py draft   # 시안 A·B·C, B를 양쪽으로 나눈 B2·B3(시작 잔고 10) (640x360, 투명 바탕)
     python tools/make_art_wall.py game    # 게임 그림(balance-board 158): 보드 2장·숫자 0~9 평소/빨강·칸 → Sprites/Board/wall-*.png
     python tools/make_art_wall.py screen  # 163: 화이트보드 → 빛나는 전자 화면(같은 파일 이름 + 꺼진 칸 광대용)

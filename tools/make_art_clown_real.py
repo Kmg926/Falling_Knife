@@ -1,6 +1,6 @@
 """Falling Knife 광대를 "더 실사같이" 다시 칠하기 (AI 작성, clown-real 133, 사용자 2026-12-02 "광대를 좀 더 실사같이, 컨셉은 지키면서. 머리카락은 알아서").
 
-사용법 (C:\\AT_Project\\Falling_Knife 에서):
+사용법 (프로젝트 루트에서):
     python tools/make_art_clown_real.py draft   # 시안: 평소·생각 중·어둡게 3장 + 비교 그림(지금 / 새것)
 
 - 입력: 지금 쓰는 2배 광대(Assets/_Project/Sprites/Clown/clown-idle·thinking.png, 192x192). 모양(머리·얼굴·눈·코·입·옷 자리)은

@@ -1,6 +1,6 @@
 """Falling Knife 주식 모니터·모니터용 큰 캔들 (AI 작성, stock-screen Ticket 40).
 
-사용법 (C:\\AT_Project\\Falling_Knife 에서):
+사용법 (프로젝트 루트에서):
     python tools/make_art_monitor.py draft   # 시안 A(100x62, 캔들 18)·B(100x54, 캔들 14) 그림 + 팔레트 검사
     python tools/make_art_monitor.py game    # 사용자가 고른 A를 게임 파일 이름(terminal·candle-up-big·candle-down-big)으로
     python tools/make_art_monitor.py flash   # Ticket 47: 굳는 순간 캔들 테두리(위·아래 기준점 2장)·기준선 번쩍임
