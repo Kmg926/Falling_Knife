@@ -113,7 +113,18 @@ Falling Knife
 비영리 학교 과제
 ```
 
+## 4. 트레일러 영상 (제출물 ②, 2026-12-18)
+
+| 항목 | 내용 |
+|---|---|
+| 파일 | `Builds/FallingKnife_Trailer.mp4`(75.7초, Git 제외). 구성안 `.scratch/trailer/spec.md` |
+| 화면 | 이 게임의 실제 플레이를 Unity Recorder 5.1.8로 녹화한 클립(`Builds/trailer_clips/`, Git 제외). 새로 그리거나 합성한 그림 없음 |
+| 소리 | 배경음악 xjj9(prod. by cryalxt) 한 곡을 깔고 게임 클립의 주요 효과음만 얹음(효과음 = 2장의 코드 합성). 다른 곡·외부 소스 없음 |
+| 편집 | 별도 Claude Code 세션이 사용자 지시로 편집(컷은 xjj9 박자에 맞춤, 자막 레이어는 HyperFrames, 합치기는 ffmpeg — 과정은 `_작업기록`). 자막 문구는 구성안의 8줄(사용자 채택) |
+| 글꼴 | 자막은 Galmuri11(SIL OFL 1.1) 사용을 지시함. 영상 안에 음악 출처("음악: xjj9 — prod. by cryalxt") 표기 |
+| 개인 정보 | 영상·파일명에 이름·학번·학교 없음(지시, 5초 간격 화면으로 확인) |
+
 ## 제출 전 확인
-- [ ] 빌드 폴더나 제출물에 Galmuri `LICENSE.txt` 동봉
+- [x] 빌드 폴더나 제출물에 Galmuri `LICENSE.txt` 동봉 — 제출 zip `FallingKnife/LICENSE-Galmuri11.txt`와 `README.txt`(크레딧·라이선스 표기)를 담음(2026-12-18)
 - [x] 게임 안(타이틀 또는 결과 화면) 또는 README에 크레딧 문구 표기 — 타이틀 "크레딧" 창(title-menu 55). 배경음악 "xjj9 — prod. by cryalxt" 추가(2026-11-22). Gi-i·gloomy(SouljahdeShiva, CC-BY 3.0) 추가(2026-12-11, sound-feel 173) → 2026-12-14 곡을 쓰지 않기로 해 크레딧에서 뺌(179)
 - [ ] 2장의 AI 생성 에셋을 모두 기록했는지, 각 도구의 이용약관을 다시 확인
